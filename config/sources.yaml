@@ -1,0 +1,40 @@
+# Fontes candidatas. Validar endpoints, formatos, limites, licenças e termos antes da integração.
+source_policy:
+  priority: [official, licensed_provider, public_secondary]
+  require_provenance: true
+  require_terms_review: true
+brazil:
+  bcb:
+    name: Banco Central do Brasil
+    homepage: https://www.bcb.gov.br/
+    open_data_portal: https://dadosabertos.bcb.gov.br/
+    status: candidate
+  cvm:
+    name: Comissão de Valores Mobiliários
+    homepage: https://www.gov.br/cvm/pt-br
+    open_data_portal: https://dados.cvm.gov.br/
+    status: candidate
+  b3:
+    name: B3
+    homepage: https://www.b3.com.br/
+    status: candidate
+international:
+  federal_reserve:
+    homepage: https://www.federalreserve.gov/
+    status: candidate
+  european_central_bank:
+    homepage: https://www.ecb.europa.eu/
+    status: candidate
+  sec:
+    homepage: https://www.sec.gov/
+    status: candidate
+  fred:
+    homepage: https://fred.stlouisfed.org/
+    status: candidate
+  eurostat:
+    homepage: https://ec.europa.eu/eurostat
+    status: candidate
+crypto:
+  policy:
+    description: Preferir documentação oficial de protocolos, dados públicos verificáveis e APIs oficiais de provedores.
+    status: candidate

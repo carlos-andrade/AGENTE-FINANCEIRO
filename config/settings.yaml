@@ -1,0 +1,19 @@
+application:
+  name: agente-financeiro
+  environment: development
+  timezone_storage: UTC
+  locale: pt-BR
+runtime:
+  mode: modular_monolith
+  autonomous_order_execution: false
+  autonomous_fund_movement: false
+data:
+  preserve_raw_payloads: true
+  require_source_provenance: true
+  reject_unlabelled_estimates: true
+  identify_stale_data: true
+agents:
+  enabled_domains: [b3, international, macro, crypto]
+security:
+  secrets_from_environment: true
+  default_provider_permission: read_only
