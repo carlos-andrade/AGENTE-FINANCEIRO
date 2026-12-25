@@ -226,7 +226,10 @@ class ResolutionEngine:
         if len(candidate_ids) != len(set(candidate_ids)):
             raise ValueError("Candidate IDs must be unique")
 
-        if not set(candidate_ids).issubset(set(request.candidate_ids)):
+        declared_candidate_ids = set(request.candidate_ids)
+        supplied_candidate_ids = set(candidate_ids)
+
+        if not supplied_candidate_ids.issubset(declared_candidate_ids):
             raise ValueError(
                 "Every supplied candidate must be declared in request.candidate_ids"
             )
@@ -314,6 +317,18 @@ class ResolutionEngine:
                 ),
             )
 
+        if supplied_candidate_ids != declared_candidate_ids:
+            return self._decision(
+                request=request,
+                result=ResolutionResult.MATCH_PENDING,
+                rule=ResolutionRule.INCOMPLETE_SEARCH,
+                candidates=matching_candidates,
+                rationale=(
+                    "The supplied candidate set does not match the candidate IDs "
+                    "declared in the request. Confirmation is blocked."
+                ),
+            )
+
         if not matching_candidates:
             return self._decision(
                 request=request,
@@ -332,7 +347,6 @@ class ResolutionEngine:
             if candidate.identity_compatible
             and candidate.temporal_compatible
             and candidate.supporting_evidence_ids
-            and candidate.candidate_id in request.candidate_ids
         )
 
         if len(eligible_candidates) > 1:
@@ -342,8 +356,9 @@ class ResolutionEngine:
                 rule=ResolutionRule.MANUAL_REVIEW_REQUIRED,
                 candidates=eligible_candidates,
                 rationale=(
-                    "Multiple plausible candidates remain. Human review is required; "
-                    "the engine will not select one automatically."
+                    "Multiple plausible candidates remain. Their coexistence does "
+                    "not by itself prove an identifier collision. Human review is "
+                    "required."
                 ),
             )
 
@@ -384,7 +399,7 @@ class ResolutionEngine:
             rationale=(
                 "Exactly one candidate satisfies identity and temporal compatibility, "
                 "has supporting evidence, contains no contradictory evidence, and "
-                "was evaluated after a complete candidate search."
+                "was evaluated after a complete and consistent candidate search."
             ),
         )
 

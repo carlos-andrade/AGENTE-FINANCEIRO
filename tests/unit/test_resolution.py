@@ -182,6 +182,29 @@ def test_candidate_without_supporting_evidence_remains_pending(
     assert decision.matched_entity_id is None
 
 
+def test_identity_incompatibility_remains_pending(
+    engine: ResolutionEngine,
+    identifier: ExternalIdentifier,
+    evidence_id: UUID,
+) -> None:
+    candidate = make_candidate(
+        identifier,
+        supporting_evidence_ids=(evidence_id,),
+        identity_compatible=False,
+    )
+    request = make_request(
+        identifier,
+        candidate_ids=(candidate.candidate_id,),
+        evidence_ids=(evidence_id,),
+    )
+
+    decision = engine.resolve(request, (candidate,))
+
+    assert decision.result == ResolutionResult.MATCH_PENDING
+    assert decision.rule_applied == ResolutionRule.MANUAL_REVIEW_REQUIRED
+    assert decision.matched_entity_id is None
+
+
 def test_contradictory_evidence_produces_conflict(
     engine: ResolutionEngine,
     identifier: ExternalIdentifier,
@@ -234,6 +257,7 @@ def test_multiple_plausible_candidates_require_human_review(
     assert decision.rule_applied == ResolutionRule.MANUAL_REVIEW_REQUIRED
     assert decision.matched_entity_id is None
     assert len(decision.candidate_ids) == 2
+    assert decision.conflicts == ()
 
 
 def test_entity_type_mismatch_produces_conflict(
@@ -355,6 +379,51 @@ def test_candidate_not_declared_in_request_is_rejected(
 
     with pytest.raises(ValueError, match="declared in request"):
         engine.resolve(request, (candidate,))
+
+
+def test_declared_candidate_missing_from_complete_search_returns_pending(
+    engine: ResolutionEngine,
+    identifier: ExternalIdentifier,
+    evidence_id: UUID,
+) -> None:
+    received_candidate = make_candidate(
+        identifier,
+        supporting_evidence_ids=(evidence_id,),
+    )
+    missing_candidate_id = uuid4()
+
+    request = make_request(
+        identifier,
+        candidate_ids=(
+            received_candidate.candidate_id,
+            missing_candidate_id,
+        ),
+        evidence_ids=(evidence_id,),
+        candidate_search_complete=True,
+    )
+
+    decision = engine.resolve(request, (received_candidate,))
+
+    assert decision.result == ResolutionResult.MATCH_PENDING
+    assert decision.rule_applied == ResolutionRule.INCOMPLETE_SEARCH
+    assert decision.matched_entity_id is None
+
+
+def test_empty_received_candidates_with_declared_candidate_returns_pending(
+    engine: ResolutionEngine,
+    identifier: ExternalIdentifier,
+) -> None:
+    request = make_request(
+        identifier,
+        candidate_ids=(uuid4(),),
+        candidate_search_complete=True,
+    )
+
+    decision = engine.resolve(request, ())
+
+    assert decision.result == ResolutionResult.MATCH_PENDING
+    assert decision.rule_applied == ResolutionRule.INCOMPLETE_SEARCH
+    assert decision.matched_entity_id is None
 
 
 def test_request_normalizes_timezone_to_utc(
