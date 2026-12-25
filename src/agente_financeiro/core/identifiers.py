@@ -31,6 +31,53 @@ from agente_financeiro.core.enums import (
 )
 
 
+def _is_valid_isin_checksum(value: str) -> bool:
+    """Valida o dígito verificador de um ISIN pelo algoritmo Luhn."""
+    expanded_digits = ""
+
+    for character in value:
+        if "0" <= character <= "9":
+            expanded_digits += character
+        elif "A" <= character <= "Z":
+            expanded_digits += str(ord(character) - ord("A") + 10)
+        else:
+            return False
+
+    total = 0
+    double = False
+
+    for digit in reversed(expanded_digits):
+        number = int(digit)
+
+        if double:
+            number *= 2
+            if number > 9:
+                number -= 9
+
+        total += number
+        double = not double
+
+    return total % 10 == 0
+
+
+def _is_valid_isin_format(value: str) -> bool:
+    """Verifica a estrutura internacional de 12 caracteres do ISIN."""
+    if len(value) != 12:
+        return False
+
+    country_code = value[:2]
+    national_identifier = value[2:11]
+    check_digit = value[11]
+
+    return (
+        country_code.isalpha()
+        and country_code.isascii()
+        and national_identifier.isalnum()
+        and national_identifier.isascii()
+        and "0" <= check_digit <= "9"
+    )
+
+
 class InstrumentIdentity(BaseModel):
     """Identidade interna e persistente de um instrumento financeiro."""
 
@@ -74,9 +121,9 @@ class MarketIdentity(BaseModel):
 
         normalized = value.upper()
 
-        if not normalized.isalnum():
+        if not normalized.isalnum() or not normalized.isascii():
             raise ValueError(
-                "MIC deve conter somente caracteres alfanuméricos."
+                "MIC deve conter somente caracteres alfanuméricos ASCII."
             )
 
         return normalized
@@ -90,9 +137,9 @@ class MarketIdentity(BaseModel):
 
         normalized = value.upper()
 
-        if not normalized.isalpha():
+        if not normalized.isalpha() or not normalized.isascii():
             raise ValueError(
-                "O código do país deve conter somente letras."
+                "O código do país deve conter somente letras ASCII."
             )
 
         return normalized
@@ -141,9 +188,9 @@ class ListingIdentity(BaseModel):
 
         normalized = value.upper()
 
-        if not normalized.isalnum():
+        if not normalized.isalnum() or not normalized.isascii():
             raise ValueError(
-                "MIC deve conter somente caracteres alfanuméricos."
+                "MIC deve conter somente caracteres alfanuméricos ASCII."
             )
 
         return normalized
@@ -157,9 +204,9 @@ class ListingIdentity(BaseModel):
 
         normalized = value.upper()
 
-        if not normalized.isalpha():
+        if not normalized.isalpha() or not normalized.isascii():
             raise ValueError(
-                "A moeda deve utilizar caracteres alfabéticos."
+                "A moeda deve utilizar caracteres alfabéticos ASCII."
             )
 
         return normalized
@@ -263,12 +310,16 @@ class ExternalIdentifier(BaseModel):
             if self.entity_type != IdentifierEntityType.INSTRUMENT:
                 raise ValueError("ISIN deve identificar um instrumento.")
 
-            if (
-                len(self.value) != 12
-                or not self.value.isalnum()
-            ):
+            if not _is_valid_isin_format(self.value):
                 raise ValueError(
-                    "ISIN deve possuir 12 caracteres alfanuméricos."
+                    "ISIN deve seguir o formato de 12 caracteres: "
+                    "duas letras, nove caracteres alfanuméricos "
+                    "e um dígito verificador numérico."
+                )
+
+            if not _is_valid_isin_checksum(self.value):
+                raise ValueError(
+                    "ISIN possui dígito verificador inválido."
                 )
 
         elif self.identifier_type == ExternalIdentifierType.TICKER:
@@ -282,9 +333,13 @@ class ExternalIdentifier(BaseModel):
             if self.entity_type != IdentifierEntityType.MARKET:
                 raise ValueError("MIC deve identificar um mercado.")
 
-            if len(self.value) != 4 or not self.value.isalnum():
+            if (
+                len(self.value) != 4
+                or not self.value.isalnum()
+                or not self.value.isascii()
+            ):
                 raise ValueError(
-                    "MIC deve possuir quatro caracteres alfanuméricos."
+                    "MIC deve possuir quatro caracteres alfanuméricos ASCII."
                 )
 
         elif self.identifier_type == ExternalIdentifierType.SERIES_CODE:
