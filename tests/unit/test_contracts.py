@@ -1,3 +1,6 @@
+
+"""Testes unitários dos contratos de comunicação."""
+
 from datetime import UTC, date, datetime
 from uuid import uuid4
 
@@ -120,6 +123,40 @@ def test_request_rejects_itself_as_parent() -> None:
         )
 
 
+def test_request_parameters_are_deeply_immutable() -> None:
+    request = create_request(
+        parameters={
+            "nested": {
+                "value": "original",
+                "items": [1, 2, 3],
+            }
+        }
+    )
+
+    with pytest.raises(TypeError):
+        request.parameters["new_key"] = "value"
+
+    with pytest.raises(TypeError):
+        request.parameters["nested"]["value"] = "alterado"
+
+    with pytest.raises(TypeError):
+        request.parameters["nested"]["items"][0] = 99
+
+
+def test_request_parameters_are_detached_from_input() -> None:
+    original = {
+        "nested": {
+            "items": [1, 2],
+        }
+    }
+
+    request = create_request(parameters=original)
+
+    original["nested"]["items"].append(3)
+
+    assert request.parameters["nested"]["items"] == [1, 2]
+
+
 # TaskConstraints
 
 
@@ -231,6 +268,24 @@ def test_warning_rejects_invalid_code() -> None:
         )
 
 
+def test_warning_details_are_deeply_immutable() -> None:
+    warning = ContractWarning(
+        code="STALE_DATA",
+        message="Dados desatualizados.",
+        details={
+            "metadata": {
+                "labels": ["old", "unverified"],
+            }
+        },
+    )
+
+    with pytest.raises(TypeError):
+        warning.details["new_key"] = "value"
+
+    with pytest.raises(TypeError):
+        warning.details["metadata"]["labels"][0] = "verified"
+
+
 # TaskResult
 
 
@@ -315,3 +370,48 @@ def test_result_is_immutable() -> None:
 def test_result_rejects_unknown_fields() -> None:
     with pytest.raises(ValidationError):
         create_result(unexpected_field="value")
+
+
+def test_result_payload_is_deeply_immutable() -> None:
+    result = create_result(
+        result={
+            "instrument": {
+                "symbol": "PETR4",
+                "prices": [38.50, 38.75],
+            }
+        }
+    )
+
+    with pytest.raises(TypeError):
+        result.result["instrument"]["symbol"] = "VALE3"
+
+    with pytest.raises(TypeError):
+        result.result["instrument"]["prices"][0] = 99.0
+
+
+def test_contracts_preserve_json_serialization() -> None:
+    request = create_request(
+        parameters={"items": [1, 2, {"value": "test"}]}
+    )
+    result = create_result(
+        result={"items": [1, 2, {"value": "test"}]}
+    )
+    warning = ContractWarning(
+        code="TEST_WARNING",
+        message="Teste de serialização.",
+        details={"items": [1, 2, {"value": "test"}]},
+    )
+
+    request_json = request.model_dump(mode="json")
+    result_json = result.model_dump(mode="json")
+    warning_json = warning.model_dump(mode="json")
+
+    assert request_json["parameters"]["items"] == [
+        1, 2, {"value": "test"}
+    ]
+    assert result_json["result"]["items"] == [
+        1, 2, {"value": "test"}
+    ]
+    assert warning_json["details"]["items"] == [
+        1, 2, {"value": "test"}
+    ]

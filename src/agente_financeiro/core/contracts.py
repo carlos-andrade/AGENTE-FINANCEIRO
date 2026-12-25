@@ -1,7 +1,16 @@
 
+"""Contratos versionados de comunicação do AGENTE FINANCEIRO.
+
+Define os envelopes de solicitação e resultado compartilhados entre
+orquestrador, agentes de domínio e componentes internos.
+
+Este módulo não executa tarefas, não realiza coleta e não implementa
+persistência.
+"""
+
 from datetime import UTC, date, datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, cast
 from uuid import UUID, uuid4
 
 from pydantic import (
@@ -21,6 +30,81 @@ from agente_financeiro.core.enums import (
 )
 
 CONTRACT_VERSION = "1.0"
+
+
+class FrozenDict(dict):
+    """Dicionário com operações normais de alteração bloqueadas."""
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        dict.__init__(self, *args, **kwargs)
+
+    @staticmethod
+    def _immutable(*args: object, **kwargs: object) -> None:
+        raise TypeError("Este dicionário é imutável.")
+
+    __setitem__ = _immutable
+    __delitem__ = _immutable
+    clear = _immutable
+    pop = _immutable
+    popitem = _immutable
+    setdefault = _immutable
+    update = _immutable
+    __ior__ = _immutable
+
+
+class FrozenList(list):
+    """Lista com operações normais de alteração bloqueadas."""
+
+    def __init__(self, values: object = ()) -> None:
+        list.__init__(self, values)
+
+    @staticmethod
+    def _immutable(*args: object, **kwargs: object) -> None:
+        raise TypeError("Esta lista é imutável.")
+
+    __setitem__ = _immutable
+    __delitem__ = _immutable
+    __iadd__ = _immutable
+    __imul__ = _immutable
+    append = _immutable
+    clear = _immutable
+    extend = _immutable
+    insert = _immutable
+    pop = _immutable
+    remove = _immutable
+    reverse = _immutable
+    sort = _immutable
+
+
+def freeze_json(value: object) -> object:
+    """Cria uma cópia recursivamente protegida de uma estrutura JSON."""
+
+    if isinstance(value, dict):
+        return FrozenDict(
+            {
+                key: freeze_json(item)
+                for key, item in value.items()
+            }
+        )
+
+    if isinstance(value, (list, tuple)):
+        return FrozenList(
+            freeze_json(item)
+            for item in value
+        )
+
+    return value
+
+
+def freeze_json_mapping(
+    value: dict[str, JsonValue],
+) -> dict[str, JsonValue]:
+    """Produz uma cópia protegida de um objeto JSON."""
+
+    return cast(
+        dict[str, JsonValue],
+        freeze_json(value),
+    )
 
 
 def normalize_datetime(value: datetime) -> datetime:
@@ -132,6 +216,14 @@ class TaskRequest(ContractBaseModel):
     def normalize_requested_at(cls, value: datetime) -> datetime:
         return normalize_datetime(value)
 
+    @field_validator("parameters")
+    @classmethod
+    def freeze_parameters(
+        cls,
+        value: dict[str, JsonValue],
+    ) -> dict[str, JsonValue]:
+        return freeze_json_mapping(value)
+
     @model_validator(mode="after")
     def validate_parent_task(self) -> "TaskRequest":
         """Impede que uma tarefa seja sua própria tarefa pai."""
@@ -227,6 +319,14 @@ class ContractWarning(ContractBaseModel):
 
     details: dict[str, JsonValue] = Field(default_factory=dict)
 
+    @field_validator("details")
+    @classmethod
+    def freeze_details(
+        cls,
+        value: dict[str, JsonValue],
+    ) -> dict[str, JsonValue]:
+        return freeze_json_mapping(value)
+
 
 class TaskResult(ContractBaseModel):
     """Envelope de saída produzido por um agente."""
@@ -269,6 +369,17 @@ class TaskResult(ContractBaseModel):
             return None
 
         return normalize_datetime(value)
+
+    @field_validator("result")
+    @classmethod
+    def freeze_result(
+        cls,
+        value: dict[str, JsonValue] | None,
+    ) -> dict[str, JsonValue] | None:
+        if value is None:
+            return None
+
+        return freeze_json_mapping(value)
 
     @field_validator("evidence_ids", "provenance_ids")
     @classmethod
