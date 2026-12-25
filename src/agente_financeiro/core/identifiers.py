@@ -10,7 +10,7 @@ Este módulo separa:
 Não implementa persistência nem resolução automática de identidade.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime
 from uuid import UUID, uuid4
 
 from pydantic import (
@@ -249,6 +249,36 @@ class ExternalIdentifier(BaseModel):
     valid_from: date | None = None
     valid_until: date | None = None
 
+    recorded_at: datetime = Field(
+        default_factory=lambda: datetime.now(UTC)
+    )
+    superseded_at: datetime | None = None
+
+    def __setattr__(self, name: str, value: object) -> None:
+        """Valida o estado candidato antes de efetivar qualquer atribuição.
+
+        A validação de um campo isolado não é suficiente quando existem
+        invariantes entre campos. Por isso, a atribuição reconstrói e valida
+        o modelo completo antes de substituir o estado atual.
+
+        Se a validação falhar, o objeto original permanece inalterado.
+        """
+        if name not in type(self).model_fields or not hasattr(self, "__dict__"):
+            super().__setattr__(name, value)
+            return
+
+        candidate_data = self.__dict__.copy()
+        candidate_data[name] = value
+
+        validated = type(self).model_validate(candidate_data)
+
+        object.__setattr__(self, "__dict__", validated.__dict__.copy())
+        object.__setattr__(
+            self,
+            "__pydantic_fields_set__",
+            validated.__pydantic_fields_set__.copy(),
+        )
+
     @field_validator("value")
     @classmethod
     def validate_value(
@@ -302,9 +332,26 @@ class ExternalIdentifier(BaseModel):
 
         return normalized
 
+    @field_validator("recorded_at", "superseded_at")
+    @classmethod
+    def normalize_timestamp_to_utc(
+        cls,
+        value: datetime | None,
+    ) -> datetime | None:
+        """Rejeita timestamps sem fuso e normaliza os demais para UTC."""
+        if value is None:
+            return None
+
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError(
+                "O timestamp deve possuir informação explícita de fuso horário."
+            )
+
+        return value.astimezone(UTC)
+
     @model_validator(mode="after")
     def validate_identifier_context(self) -> "ExternalIdentifier":
-        """Verifica compatibilidade entre tipo e entidade."""
+        """Verifica compatibilidade entre tipo, entidade e temporalidade."""
 
         if self.identifier_type == ExternalIdentifierType.ISIN:
             if self.entity_type != IdentifierEntityType.INSTRUMENT:
@@ -388,6 +435,14 @@ class ExternalIdentifier(BaseModel):
         ):
             raise ValueError(
                 "O fim da validade não pode anteceder o início."
+            )
+
+        if (
+            self.superseded_at is not None
+            and self.superseded_at < self.recorded_at
+        ):
+            raise ValueError(
+                "A substituição não pode anteceder o registro."
             )
 
         return self
