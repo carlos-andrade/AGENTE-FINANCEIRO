@@ -1,15 +1,17 @@
 
-"""Classificações padronizadas do AGENTE FINANCEIRO.
+"""Vocabulário central do sistema AGENTE FINANCEIRO.
 
-Este módulo centraliza os valores utilizados pelos contratos
-de dados, conectores, agentes e mecanismos de auditoria.
+Centraliza enums utilizados pelos domínios, dados, processamento
+e identidade financeira.
+
+Este módulo define classificações e estados, não regras de negócio.
 """
 
 from enum import StrEnum
 
 
 class Domain(StrEnum):
-    """Domínios de atuação do sistema."""
+    """Domínios de inteligência financeira."""
 
     B3 = "b3"
     INTERNATIONAL = "international"
@@ -18,7 +20,7 @@ class Domain(StrEnum):
 
 
 class AssetClass(StrEnum):
-    """Classes gerais de ativos e instrumentos financeiros."""
+    """Classes de ativos e objetos financeiros."""
 
     EQUITY = "equity"
     FIXED_INCOME = "fixed_income"
@@ -31,7 +33,7 @@ class AssetClass(StrEnum):
 
 
 class InstrumentType(StrEnum):
-    """Tipos específicos de instrumentos ou referências de mercado."""
+    """Tipos de instrumentos financeiros."""
 
     STOCK = "stock"
     ETF = "etf"
@@ -47,7 +49,7 @@ class InstrumentType(StrEnum):
 
 
 class DataKind(StrEnum):
-    """Natureza da informação recebida ou produzida."""
+    """Tipos de dados recebidos ou produzidos pelo sistema."""
 
     QUOTE = "quote"
     TRADE = "trade"
@@ -63,7 +65,7 @@ class DataKind(StrEnum):
 
 
 class DataFrequency(StrEnum):
-    """Frequência ou granularidade temporal de uma observação."""
+    """Frequências ou granularidades temporais dos dados."""
 
     TICK = "tick"
     SECOND = "second"
@@ -77,7 +79,7 @@ class DataFrequency(StrEnum):
 
 
 class DataQuality(StrEnum):
-    """Classificação da qualidade dos dados."""
+    """Classificação da qualidade de um dado."""
 
     VALID = "valid"
     INCOMPLETE = "incomplete"
@@ -88,7 +90,7 @@ class DataQuality(StrEnum):
 
 
 class ProcessingStatus(StrEnum):
-    """Estados padronizados de processamento."""
+    """Estados de execução de um processamento."""
 
     PENDING = "pending"
     RUNNING = "running"
@@ -99,9 +101,71 @@ class ProcessingStatus(StrEnum):
 
 
 class SourceTier(StrEnum):
-    """Hierarquia de confiabilidade e autoridade das fontes."""
+    """Hierarquia de confiança e natureza das fontes."""
 
     OFFICIAL = "official"
     LICENSED_PROVIDER = "licensed_provider"
     PUBLIC_SECONDARY = "public_secondary"
     INTERNAL = "internal"
+
+
+class IdentifierEntityType(StrEnum):
+    """Tipos de entidades que podem receber identificadores externos."""
+
+    MARKET = "market"
+    INSTRUMENT = "instrument"
+    LISTING = "listing"
+    ECONOMIC_SERIES = "economic_series"
+    CRYPTO_ASSET = "crypto_asset"
+    CRYPTO_CONTRACT = "crypto_contract"
+    CRYPTO_NETWORK = "crypto_network"
+    CRYPTO_WALLET = "crypto_wallet"
+
+
+class ExternalIdentifierType(StrEnum):
+    """Categorias de identificadores emitidos por fontes externas."""
+
+    ISIN = "isin"
+    MIC = "mic"
+    OFFICIAL = "official"
+    PROVIDER = "provider"
+    TICKER = "ticker"
+    SERIES_CODE = "series_code"
+    CONTRACT = "contract"
+    BLOCKCHAIN_ADDRESS = "blockchain_address"
+    NETWORK_CODE = "network_code"
+
+
+class ResolutionResult(StrEnum):
+    """Resultado de uma tentativa de resolução de identidade."""
+
+    UNIQUE = "unique"
+    MATCH_CONFIRMED = "match_confirmed"
+    MATCH_PENDING = "match_pending"
+    CONFLICT = "conflict"
+
+
+class AssociationStatus(StrEnum):
+    """Estado de uma associação entre identificador e entidade."""
+
+    UNRESOLVED = "unresolved"
+    CANDIDATE = "candidate"
+    CONFIRMED = "confirmed"
+    CONFLICT = "conflict"
+
+
+class IdentifierStatus(StrEnum):
+    """Estado de validade operacional de um identificador."""
+
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    DISPUTED = "disputed"
+    SUPERSEDED = "superseded"
+    RETIRED = "retired"
+
+
+class EntityLifecycleStatus(StrEnum):
+    """Estado do ciclo de vida de uma entidade."""
+
+    ACTIVE = "active"
+    RETIRED = "retired"

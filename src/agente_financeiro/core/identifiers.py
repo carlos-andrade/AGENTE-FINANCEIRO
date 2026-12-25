@@ -3,14 +3,14 @@
 
 Este módulo separa:
 - Identidade interna do instrumento.
-- Listagem do instrumento em um mercado.
+- Identidade do mercado.
+- Listagem do instrumento em determinado mercado.
 - Identificadores externos associados às entidades.
 
 Não implementa persistência nem resolução automática de identidade.
 """
 
 from datetime import date
-from enum import StrEnum
 from uuid import UUID, uuid4
 
 from pydantic import (
@@ -22,28 +22,13 @@ from pydantic import (
     model_validator,
 )
 
-from agente_financeiro.core.enums import AssetClass, Domain, InstrumentType
-
-
-class IdentifierEntityType(StrEnum):
-    """Tipos de entidades que podem receber identificadores externos."""
-
-    INSTRUMENT = "instrument"
-    LISTING = "listing"
-    ECONOMIC_SERIES = "economic_series"
-    CRYPTO_ASSET = "crypto_asset"
-
-
-class ExternalIdentifierType(StrEnum):
-    """Categorias de identificadores emitidos por fontes externas."""
-
-    ISIN = "isin"
-    OFFICIAL = "official"
-    PROVIDER = "provider"
-    TICKER = "ticker"
-    SERIES_CODE = "series_code"
-    CONTRACT = "contract"
-    BLOCKCHAIN_ADDRESS = "blockchain_address"
+from agente_financeiro.core.enums import (
+    AssetClass,
+    Domain,
+    ExternalIdentifierType,
+    IdentifierEntityType,
+    InstrumentType,
+)
 
 
 class InstrumentIdentity(BaseModel):
@@ -65,6 +50,54 @@ class InstrumentIdentity(BaseModel):
     issuer: str | None = Field(default=None, max_length=256)
 
 
+class MarketIdentity(BaseModel):
+    """Identidade interna de um mercado ou venue de negociação."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+        validate_assignment=True,
+    )
+
+    market_id: UUID = Field(default_factory=uuid4)
+
+    name: str = Field(min_length=1, max_length=256)
+    mic: str | None = Field(default=None, min_length=4, max_length=4)
+    country_code: str | None = Field(default=None, min_length=2, max_length=2)
+
+    @field_validator("mic")
+    @classmethod
+    def normalize_mic(cls, value: str | None) -> str | None:
+        """Normaliza o Market Identifier Code."""
+        if value is None:
+            return None
+
+        normalized = value.upper()
+
+        if not normalized.isalnum():
+            raise ValueError(
+                "MIC deve conter somente caracteres alfanuméricos."
+            )
+
+        return normalized
+
+    @field_validator("country_code")
+    @classmethod
+    def normalize_country_code(cls, value: str | None) -> str | None:
+        """Normaliza o código do país."""
+        if value is None:
+            return None
+
+        normalized = value.upper()
+
+        if not normalized.isalpha():
+            raise ValueError(
+                "O código do país deve conter somente letras."
+            )
+
+        return normalized
+
+
 class ListingIdentity(BaseModel):
     """Representação negociável de um instrumento em determinado mercado."""
 
@@ -76,6 +109,7 @@ class ListingIdentity(BaseModel):
 
     listing_id: UUID = Field(default_factory=uuid4)
     instrument_id: UUID
+    market_id: UUID | None = None
 
     symbol: str = Field(min_length=1, max_length=64)
     exchange: str | None = Field(default=None, max_length=128)
@@ -132,9 +166,15 @@ class ListingIdentity(BaseModel):
 
     @model_validator(mode="after")
     def validate_market_context(self) -> "ListingIdentity":
-        """Exige ao menos uma referência identificável ao mercado."""
-        if self.exchange is None and self.mic is None:
-            raise ValueError("A listagem deve informar exchange ou MIC.")
+        """Exige uma referência ao mercado da listagem."""
+        if (
+            self.market_id is None
+            and self.exchange is None
+            and self.mic is None
+        ):
+            raise ValueError(
+                "A listagem deve informar market_id, exchange ou MIC."
+            )
 
         return self
 
@@ -177,7 +217,13 @@ class ExternalIdentifier(BaseModel):
                 "O valor do identificador não pode ser vazio."
             )
 
-        if info.data.get("identifier_type") == ExternalIdentifierType.ISIN:
+        identifier_type = info.data.get("identifier_type")
+
+        if identifier_type in {
+            ExternalIdentifierType.ISIN,
+            ExternalIdentifierType.MIC,
+            ExternalIdentifierType.NETWORK_CODE,
+        }:
             return normalized.upper()
 
         return normalized
@@ -217,7 +263,10 @@ class ExternalIdentifier(BaseModel):
             if self.entity_type != IdentifierEntityType.INSTRUMENT:
                 raise ValueError("ISIN deve identificar um instrumento.")
 
-            if len(self.value) != 12 or not self.value.isalnum():
+            if (
+                len(self.value) != 12
+                or not self.value.isalnum()
+            ):
                 raise ValueError(
                     "ISIN deve possuir 12 caracteres alfanuméricos."
                 )
@@ -229,23 +278,52 @@ class ExternalIdentifier(BaseModel):
             if self.scope is None:
                 raise ValueError("Ticker exige um escopo de mercado.")
 
+        elif self.identifier_type == ExternalIdentifierType.MIC:
+            if self.entity_type != IdentifierEntityType.MARKET:
+                raise ValueError("MIC deve identificar um mercado.")
+
+            if len(self.value) != 4 or not self.value.isalnum():
+                raise ValueError(
+                    "MIC deve possuir quatro caracteres alfanuméricos."
+                )
+
         elif self.identifier_type == ExternalIdentifierType.SERIES_CODE:
             if self.entity_type != IdentifierEntityType.ECONOMIC_SERIES:
                 raise ValueError(
                     "Código de série deve identificar uma série econômica."
                 )
 
-        elif (
-            self.identifier_type == ExternalIdentifierType.BLOCKCHAIN_ADDRESS
-        ):
-            if self.entity_type != IdentifierEntityType.CRYPTO_ASSET:
+        elif self.identifier_type == ExternalIdentifierType.CONTRACT:
+            if self.entity_type != IdentifierEntityType.CRYPTO_CONTRACT:
                 raise ValueError(
-                    "Endereço blockchain deve identificar um ativo cripto."
+                    "Identificador de contrato deve identificar "
+                    "um contrato cripto."
+                )
+
+            if self.scope is None:
+                raise ValueError(
+                    "Contrato cripto exige identificação da rede."
+                )
+
+        elif self.identifier_type == ExternalIdentifierType.BLOCKCHAIN_ADDRESS:
+            if self.entity_type not in {
+                IdentifierEntityType.CRYPTO_CONTRACT,
+                IdentifierEntityType.CRYPTO_WALLET,
+            }:
+                raise ValueError(
+                    "Endereço blockchain deve identificar um contrato "
+                    "ou uma carteira."
                 )
 
             if self.scope is None:
                 raise ValueError(
                     "Endereço blockchain exige identificação da rede."
+                )
+
+        elif self.identifier_type == ExternalIdentifierType.NETWORK_CODE:
+            if self.entity_type != IdentifierEntityType.CRYPTO_NETWORK:
+                raise ValueError(
+                    "Código de rede deve identificar uma rede cripto."
                 )
 
         if (
