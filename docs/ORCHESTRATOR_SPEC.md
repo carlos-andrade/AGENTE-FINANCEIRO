@@ -1,517 +1,194 @@
+# Especificação do Orquestrador de Agentes
 
-# Especificação do Orquestrador — AGENTE FINANCEIRO
-
-**Documento:** ORCHESTRATOR_SPEC.md  
-**Versão:** 1.0  
-**Estado:** PROPOSTA TÉCNICA  
-**Escopo:** V1.0  
-**Componente:** Core / Orquestração  
-**Dependência conceitual:** Contratos tipados entre agentes
+**Projeto:** AGENTE FINANCEIRO  
+**Versão documental:** 1.1  
+**Escopo:** V1.0 — monólito modular  
+**Estado:** especificação técnica alinhada à decisão de roteamento explícito; implementação sujeita à validação local.
 
 ---
 
 ## 1. Objetivo
 
-Definir a arquitetura lógica, as responsabilidades, o ciclo de vida das tarefas e os critérios de aceitação do orquestrador do AGENTE FINANCEIRO.
+Definir responsabilidades, limites, contratos, roteamento e ciclo de vida do orquestrador do AGENTE FINANCEIRO.
 
-O orquestrador será responsável por coordenar a execução de tarefas entre os agentes do sistema, garantindo:
+O orquestrador coordena tarefas entre agentes, valida a compatibilidade do destino indicado, despacha a execução, valida o resultado e registra o estado da tarefa. Não incorpora lógica analítica própria dos agentes de domínio.
 
-- Validação dos contratos de entrada e saída.
-- Seleção controlada do agente responsável.
-- Encaminhamento de tarefas.
-- Controle do ciclo de vida da execução.
-- Propagação de proveniência e temporalidade.
-- Registro de advertências, falhas e resultados.
-- Rastreabilidade entre tarefas relacionadas.
-- Isolamento entre coordenação e lógica de domínio.
+## 2. Decisão arquitetural aprovada: roteamento explícito
 
-O orquestrador não deverá executar diretamente análises especializadas que pertençam aos agentes de domínio.
+Na V1.0, o agente destinatário é obrigatoriamente informado em `TaskRequest.agent_id`.
 
-## 2. Escopo da V1.0
+O orquestrador **não seleciona automaticamente**, não procura um agente alternativo e não altera o destino solicitado. Sua responsabilidade é validar o agente explicitamente indicado.
 
-A primeira versão deverá estabelecer uma camada de coordenação modular, executada dentro do monólito da aplicação.
+A política de roteamento verifica:
 
-### 2.1 Incluído
+1. Existência do `agent_id` no `AgentRegistry`.
+2. Estado `enabled` do agente.
+3. Compatibilidade do domínio solicitado.
+4. Compatibilidade do tipo de tarefa solicitado.
 
-1. Recepção de uma solicitação de tarefa.
-2. Validação do envelope `TaskRequest`.
-3. Verificação de compatibilidade da versão do contrato.
-4. Identificação do agente destinatário.
-5. Verificação de disponibilidade e capacidade declarada do agente.
-6. Encaminhamento da solicitação.
-7. Recepção e validação de `TaskResult`.
-8. Verificação da correspondência entre tarefa solicitada e resultado recebido.
-9. Controle dos estados da execução.
-10. Propagação de advertências, evidências e referências de proveniência.
-11. Tratamento controlado de falhas.
-12. Registro estruturado dos eventos relevantes.
+Se qualquer validação falhar, a solicitação é rejeitada antes do despacho. Não há fallback para outro agente.
 
-### 2.2 Fora do escopo inicial
+Roteamento automático, balanceamento, seleção por prioridade ou escolha baseada em disponibilidade são possibilidades futuras e exigem decisão arquitetural e evolução explícita do contrato. Não fazem parte da V1.0.
 
-Não fazem parte desta especificação como funcionalidades já implementadas:
+## 3. Escopo da V1.0
 
-- Execução distribuída entre servidores.
-- Filas externas e mensageria.
-- Comunicação HTTP ou RPC entre agentes.
-- Escalonamento automático de infraestrutura.
-- Execução autônoma de ordens financeiras.
-- Acesso de escrita a corretoras ou exchanges.
-- Movimentação de recursos financeiros.
-- Aprendizado automático com resultados de execução.
-- Retentativas automáticas sem política aprovada.
-- Persistência definitiva de tarefas sem definição do mecanismo de armazenamento.
+### 3.1 Incluído no desenho e implementação atual
+
+- Recepção de `TaskRequest`.
+- Uso obrigatório do `TaskRequest.agent_id` como destino.
+- Validação do destino no registro de agentes.
+- Validação de domínio e tipo de tarefa.
+- Despacho síncrono por abstração `AgentExecutor`.
+- Recepção e validação de `TaskResult`.
+- Verificação de `task_id`, `agent_id` e `domain` do resultado.
+- Rastreamento em memória do ciclo de vida.
+- Tratamento de rejeição, falha, sucesso e resultado parcial.
+- Testes unitários com executores simulados.
+
+### 3.2 Fora do escopo
+
+- Roteamento ou seleção automática de agentes.
+- Fallback para agentes alternativos.
+- Execução distribuída.
+- Filas externas, mensageria, HTTP ou RPC.
+- Persistência durável do histórico.
+- Timeout, retries e concorrência controlada.
 - Interface gráfica de administração.
+- Envio de ordens, movimentação de recursos ou operação de contas financeiras.
+
+A V1.0 permanece somente leitura. Nenhuma capacidade de execução financeira é concedida pelo orquestrador.
+
+## 4. Componentes e responsabilidades
+
+| Componente | Responsabilidade |
+|---|---|
+| `OrchestratorService` | Coordenar validação, roteamento, execução e encerramento. |
+| `AgentRegistry` | Registrar, consultar e remover descritores de agentes em memória. |
+| `AgentDescriptor` | Declarar identificador, domínios, tipos de tarefa e habilitação. |
+| `RoutingPolicy` | Validar o agente solicitado; não escolher outro agente. |
+| `AgentExecutor` | Abstração síncrona para executar a tarefa no agente validado. |
+| `ExecutionTracker` | Registrar estados e histórico em memória. |
+| `TaskRequest` | Contrato de entrada, incluindo `agent_id` obrigatório. |
+| `TaskResult` | Contrato de saída do agente. |
 
-A inclusão futura desses recursos dependerá de decisão arquitetural e documentação própria.
+## 5. Fluxo operacional
 
-## 3. Princípios arquiteturais
+1. Receber `TaskRequest`.
+2. Criar registro `RECEIVED`.
+3. Avançar para `VALIDATING`.
+4. Avançar para `ROUTING`.
+5. Consultar exatamente o agente identificado por `request.agent_id`.
+6. Validar existência, habilitação, domínio e tipo de tarefa.
+7. Em caso de incompatibilidade, encerrar como `REJECTED`, sem despacho.
+8. Em caso de compatibilidade, avançar para `DISPATCHED` e `RUNNING`.
+9. Invocar `AgentExecutor.execute(agent, request)`.
+10. Em exceção do executor, encerrar como `FAILED`.
+11. Ao receber resposta, avançar para `RESULT_RECEIVED` e `RESULT_VALIDATING`.
+12. Validar tipo e identidade do resultado.
+13. Em divergência, encerrar como `FAILED`, sem aceitar o resultado.
+14. Mapear o `TaskStatus` validado para o estado terminal do orquestrador.
 
-### 3.1 Separação de responsabilidades
+O orquestrador não altera silenciosamente os identificadores nem tenta executar a solicitação em outro agente.
 
-O orquestrador coordena. Os agentes executam tarefas especializadas.
+## 6. Ciclo de vida e transições
 
-O orquestrador não deverá incorporar regras de análise da B3, macroeconomia, mercados internacionais ou criptoativos.
+Estados definidos:
 
-### 3.2 Contratos tipados
+- `RECEIVED`
+- `VALIDATING`
+- `ROUTING`
+- `DISPATCHED`
+- `RUNNING`
+- `RESULT_RECEIVED`
+- `RESULT_VALIDATING`
+- `COMPLETED`
+- `PARTIAL`
+- `FAILED`
+- `REJECTED`
+- `CANCELLED`
 
-A comunicação interna deverá utilizar os modelos definidos em `core/contracts.py`.
+Transições relevantes:
 
-Tipos centrais:
+| Estado de origem | Estados permitidos |
+|---|---|
+| `RECEIVED` | `VALIDATING`, `CANCELLED` |
+| `VALIDATING` | `ROUTING`, `REJECTED`, `FAILED`, `CANCELLED` |
+| `ROUTING` | `DISPATCHED`, `REJECTED`, `FAILED`, `CANCELLED` |
+| `DISPATCHED` | `RUNNING`, `FAILED`, `CANCELLED` |
+| `RUNNING` | `RESULT_RECEIVED`, `FAILED`, `CANCELLED` |
+| `RESULT_RECEIVED` | `RESULT_VALIDATING`, `FAILED` |
+| `RESULT_VALIDATING` | `COMPLETED`, `PARTIAL`, `FAILED`, `REJECTED` |
 
-- `TaskRequest`
-- `TaskConstraints`
-- `DataReference`
-- `ContractWarning`
-- `TaskResult`
+`REJECTED` possui dois caminhos distintos: rejeição de roteamento antes do despacho e rejeição válida devolvida pelo agente após a validação do resultado.
 
-A versão do contrato deverá ser verificada antes da execução.
+`TaskStatus.REJECTED` exige `result=None`, conforme `TaskResult`. Uma rejeição válida do agente deve encerrar o rastreador em `OrchestrationState.REJECTED`, sem ser convertida em falha técnica.
 
-### 3.3 Determinismo
+## 7. Integridade do resultado
 
-Dadas a mesma solicitação, a mesma configuração de agentes e as mesmas condições operacionais, a decisão de roteamento deverá ser reproduzível.
+O resultado somente será aceito se:
 
-Critérios de seleção não poderão depender de escolhas arbitrárias ou de estado oculto.
+- For uma instância válida de `TaskResult`.
+- `result.task_id` corresponder a `request.task_id`.
+- `result.agent_id` corresponder ao `request.agent_id`.
+- `result.agent_id` corresponder ao agente efetivamente despachado.
+- `result.domain` corresponder ao domínio solicitado.
+- As regras internas de consistência de `TaskResult` forem respeitadas.
 
-### 3.4 Rastreabilidade
+Resultado inconsistente não poderá ser tratado como sucesso ou resultado parcial. O serviço produz `FAILED` com advertência `RESULT_IDENTITY_MISMATCH`.
 
-Toda execução deverá preservar, quando aplicável:
+## 8. Registro de agentes
 
-- Identificador da tarefa.
-- Identificador da tarefa de origem.
-- Identificador do agente responsável.
-- Versão do contrato.
-- Instante de solicitação.
-- Instante de execução.
-- Estado final.
-- Referências de dados.
-- Advertências.
-- Evidências.
+`AgentRegistry` mantém descritores em memória, com acesso protegido por `RLock`.
 
-### 3.5 Segurança
+O registro aceita somente `AgentDescriptor`. Duplicidade de identificador produz `DuplicateAgentError`. Consulta a identificador inexistente produz `AgentNotFoundError`.
 
-O orquestrador deverá operar com o princípio do menor privilégio.
+O registro não instancia agentes, não executa tarefas e não persiste dados.
 
-Na V1.0, nenhuma tarefa poderá autorizar envio de ordens, movimentação de recursos ou operação de contas financeiras.
+## 9. Tratamento de falhas
 
-## 4. Responsabilidades do orquestrador
+- **Destino inexistente ou incompatível:** `REJECTED`, antes do despacho.
+- **Exceção do executor:** `FAILED`, com advertência `AGENT_EXECUTION_FAILED`.
+- **Tipo ou identidade de resultado inválidos:** `FAILED`, com advertência `RESULT_IDENTITY_MISMATCH`.
+- **Resultado `FAILED` válido:** estado terminal `FAILED`.
+- **Resultado `PARTIAL` válido:** estado terminal `PARTIAL`.
+- **Resultado `REJECTED` válido:** estado terminal `REJECTED`.
+- **Resultado `SUCCESS` válido:** estado terminal `COMPLETED`.
 
-### 4.1 Recepção
+As mensagens de erro não devem incluir credenciais, tokens ou segredos.
 
-Receber um objeto `TaskRequest`.
+## 10. Limites e itens não implementados
 
-A recepção não deverá executar a tarefa imediatamente.
+A implementação atual é síncrona e mantém o rastreamento somente em memória. Não comprova persistência, recuperação após reinicialização, timeout, retries, cancelamento operacional, execução concorrente, observabilidade distribuída ou integração com agentes de domínio reais.
 
-### 4.2 Validação
+Esses mecanismos dependem de decisões e especificações próprias. Não devem ser inferidos a partir da existência dos componentes atuais.
 
-Verificar:
+## 11. Critérios de validação
 
-- Estrutura do contrato.
-- Versão compatível.
-- Identificadores válidos.
-- Domínio informado.
-- Tipo de tarefa.
-- Parâmetros.
-- Restrições.
-- Referências de dados, quando existentes.
+A validação local deverá demonstrar:
 
-Solicitações inválidas deverão ser rejeitadas antes do despacho.
+1. Registro e consulta de `AgentDescriptor`.
+2. Rejeição de objeto incorreto no registro.
+3. Roteamento para o agente explicitamente indicado.
+4. Rejeição de agente inexistente, desabilitado ou incompatível.
+5. Ausência de seleção alternativa.
+6. Execução simulada com resultado `SUCCESS`.
+7. Execução simulada com resultado `PARTIAL`.
+8. Execução simulada com resultado `FAILED`.
+9. Execução simulada com resultado `REJECTED`.
+10. Tratamento de exceção do executor.
+11. Rejeição de resultados com `task_id`, `agent_id` ou `domain` divergentes.
+12. Rejeição de objeto que não seja `TaskResult`.
+13. Validação de tipos e transições do `ExecutionTracker`.
+14. Ruff e suíte unitária aprovados no ambiente local.
 
-### 4.3 Seleção do agente
+A existência desta especificação não comprova que os critérios foram executados ou aprovados.
 
-O orquestrador deverá consultar um registro de agentes.
+## 12. Estado e evolução
 
-A seleção deverá considerar:
+**Decisão aprovada:** roteamento explícito por `TaskRequest.agent_id` na V1.0.
 
-1. Domínio atendido.
-2. Tipo de tarefa suportado.
-3. Capacidade declarada.
-4. Estado operacional.
-5. Restrições da solicitação.
-6. Compatibilidade entre a tarefa e o agente.
+**Implementação:** componentes do orquestrador presentes na branch `main`, sujeitos à aplicação desta correção e validação local.
 
-A seleção não deverá ser feita por simples correspondência textual sem validação.
+**Pendente:** persistência, timeout, retries, concorrência, cancelamento operacional, auditoria durável, métricas e integração com agentes de domínio reais.
 
-Se nenhum agente compatível estiver disponível, a tarefa não deverá ser encaminhada.
-
-### 4.4 Despacho
-
-Após a validação e seleção, o orquestrador encaminhará a solicitação ao agente selecionado.
-
-O mecanismo de despacho deverá ser abstraído por uma interface interna, evitando dependência direta do orquestrador em implementações específicas de agentes.
-
-### 4.5 Recepção do resultado
-
-O resultado deverá ser validado como `TaskResult`.
-
-O orquestrador deverá verificar, no mínimo:
-
-- Integridade estrutural.
-- Versão do contrato.
-- Correspondência do `task_id`.
-- Identificação do agente.
-- Estado declarado.
-- Temporalidade.
-- Referências de proveniência.
-- Advertências e evidências.
-
-Um resultado incompatível com a solicitação não poderá ser aceito como conclusão válida.
-
-### 4.6 Encerramento
-
-Depois da validação, o orquestrador deverá registrar o resultado e concluir o ciclo da tarefa.
-
-Resultados parciais não deverão ser convertidos artificialmente em sucesso integral.
-
-## 5. Ciclo de vida da tarefa
-
-O ciclo lógico proposto é:
-
-1. RECEIVED — solicitação recebida.
-2. VALIDATING — contrato em validação.
-3. REJECTED — solicitação rejeitada.
-4. ROUTING — seleção do agente.
-5. DISPATCHED — tarefa encaminhada.
-6. RUNNING — agente executando.
-7. RESULT_RECEIVED — resultado recebido.
-8. RESULT_VALIDATING — resultado em validação.
-9. COMPLETED — execução concluída.
-10. PARTIAL — execução concluída com resultado parcial.
-11. FAILED — execução encerrada com falha.
-12. CANCELLED — execução cancelada.
-
-Esses estados representam o ciclo operacional do orquestrador. Não substituem os estados de resultado definidos no contrato `TaskResult`.
-
-### 5.1 Regras de transição
-
-- Uma solicitação inválida deverá terminar em `REJECTED`.
-- Uma solicitação válida poderá avançar para `ROUTING`.
-- O despacho somente poderá ocorrer após a seleção de um agente compatível.
-- `RUNNING` pressupõe que o agente aceitou a execução.
-- O resultado recebido deverá passar por validação.
-- `COMPLETED` exige resultado válido com estado `SUCCESS`.
-- `PARTIAL` exige resultado válido com estado `PARTIAL`.
-- `FAILED` representa falha operacional ou resultado de falha validado.
-- `CANCELLED` representa cancelamento reconhecido pelo mecanismo de execução.
-
-Nenhuma transição deverá ser presumida apenas porque uma chamada foi iniciada.
-
-## 6. Registro de agentes
-
-O sistema deverá possuir um registro central de agentes, denominado conceitualmente `AgentRegistry`.
-
-Responsabilidades:
-
-- Registrar agentes disponíveis.
-- Identificar seus domínios.
-- Identificar tipos de tarefas suportados.
-- Consultar estado operacional.
-- Fornecer informações necessárias ao roteamento.
-
-O registro deverá separar a descrição das capacidades da implementação concreta do agente.
-
-### 6.1 Capacidades declaradas
-
-Cada agente deverá declarar, no mínimo:
-
-- Identificador.
-- Domínios atendidos.
-- Tipos de tarefa suportados.
-- Versões de contrato compatíveis.
-- Estado de disponibilidade.
-
-A estrutura executável desse registro será definida durante a implementação.
-
-## 7. Interface de execução dos agentes
-
-O orquestrador deverá depender de uma abstração de execução, e não de agentes concretos.
-
-A interface conceitual deverá:
-
-1. Receber um `TaskRequest`.
-2. Executar a tarefa correspondente.
-3. Retornar um `TaskResult`.
-4. Preservar os identificadores e a proveniência.
-5. Informar falhas de execução de maneira estruturada.
-
-A assinatura Python definitiva deverá ser estabelecida após a revisão dos contratos locais e da estrutura atual do pacote.
-
-Não se deve criar uma interface incompatível com os modelos já implementados.
-
-## 8. Tratamento de falhas
-
-As falhas deverão ser classificadas para evitar que situações distintas sejam tratadas como equivalentes.
-
-### 8.1 Falha de validação
-
-Ocorre quando a solicitação ou o resultado não respeita o contrato.
-
-Comportamento esperado: rejeitar o objeto inválido e registrar a causa.
-
-### 8.2 Agente indisponível
-
-Ocorre quando não existe agente compatível em condição de execução.
-
-Comportamento esperado: não despachar e registrar a indisponibilidade.
-
-### 8.3 Falha de execução
-
-Ocorre quando o agente não consegue concluir a tarefa.
-
-Comportamento esperado: registrar a falha e preservar o contexto disponível.
-
-### 8.4 Falha de comunicação
-
-Ocorre quando o mecanismo de despacho ou recepção não consegue concluir a interação.
-
-Comportamento esperado: registrar a falha operacional e não declarar sucesso.
-
-### 8.5 Resultado inconsistente
-
-Ocorre quando o resultado recebido não corresponde à tarefa ou viola as regras de integridade.
-
-Comportamento esperado: rejeitar o resultado e registrar a inconsistência.
-
-## 9. Timeout, cancelamento e retentativas
-
-Esses mecanismos exigem política explícita.
-
-### 9.1 Timeout
-
-A execução deverá possuir limite temporal configurável.
-
-O mecanismo deverá distinguir:
-
-- Tempo de espera pelo agente.
-- Tempo de execução.
-- Tempo de recepção e validação do resultado.
-
-Os valores padrão e a origem da configuração permanecem pendentes de decisão.
-
-### 9.2 Cancelamento
-
-O cancelamento deverá ser uma operação controlada.
-
-O orquestrador deverá registrar a solicitação e o reconhecimento do cancelamento.
-
-Não deverá declarar uma tarefa cancelada enquanto o mecanismo de execução não confirmar que ela foi interrompida ou encerrada.
-
-### 9.3 Retentativas
-
-Retentativas automáticas não serão habilitadas por padrão na primeira implementação.
-
-Antes de implementá-las, será necessário definir:
-
-- Quais falhas permitem nova tentativa.
-- Número máximo de tentativas.
-- Intervalo entre tentativas.
-- Estratégia de espera.
-- Idempotência.
-- Tratamento de resultados duplicados.
-- Preservação do identificador da tarefa original.
-
-Uma nova tentativa não poderá provocar execução financeira duplicada. A V1.0 não executa operações financeiras, mas a regra de idempotência deverá existir desde a arquitetura inicial.
-
-## 10. Proveniência e auditoria
-
-A execução deverá preservar as informações necessárias à reconstrução do fluxo.
-
-O registro de auditoria deverá permitir responder:
-
-- Qual solicitação foi recebida?
-- Qual agente foi selecionado?
-- Por que esse agente foi selecionado?
-- Quando o despacho ocorreu?
-- Qual resultado foi recebido?
-- O resultado foi validado?
-- Quais advertências foram produzidas?
-- Quais fontes e referências sustentam o resultado?
-- Qual foi o estado final?
-
-A auditoria não deverá depender exclusivamente de mensagens de texto livre.
-
-Os dados de origem deverão preservar, sempre que aplicável, fonte, identificador, instante, unidade, periodicidade e metodologia.
-
-## 11. Observabilidade
-
-O orquestrador deverá produzir registros estruturados para:
-
-- Recepção de tarefas.
-- Validação.
-- Seleção de agentes.
-- Despacho.
-- Início de execução.
-- Recepção de resultados.
-- Validação de resultados.
-- Encerramento.
-- Falhas e cancelamentos.
-
-Métricas futuras poderão incluir:
-
-- Quantidade de tarefas recebidas.
-- Quantidade de tarefas concluídas.
-- Taxa de falhas.
-- Taxa de resultados parciais.
-- Tempo de espera.
-- Tempo de execução.
-- Tempo total do ciclo.
-- Distribuição de tarefas por agente.
-
-Métricas não deverão ser confundidas com evidências de desempenho financeiro.
-
-## 12. Segurança e limites operacionais
-
-A V1.0 deverá manter os seguintes limites:
-
-- Conectores externos somente para leitura.
-- Nenhum envio de ordens.
-- Nenhuma movimentação de recursos.
-- Nenhuma operação de contas de corretoras ou exchanges.
-- Nenhuma exposição de credenciais em logs.
-- Nenhuma inclusão de tokens ou segredos nos contratos.
-- Validação dos dados recebidos de fontes externas.
-- Separação entre dados observados, cálculos e inferências.
-
-O orquestrador não deverá ampliar permissões de agentes.
-
-## 13. Arquitetura lógica proposta
-
-A organização conceitual será:
-
-- Orchestrator: coordenação do ciclo de vida.
-- AgentRegistry: registro e consulta de agentes.
-- AgentExecutor: abstração de execução.
-- ContractValidator: validação de contratos.
-- RoutingPolicy: critérios de seleção.
-- ExecutionTracker: acompanhamento dos estados.
-- AuditRecorder: registro de eventos e proveniência.
-
-Esses nomes representam responsabilidades arquiteturais. Não significam que classes ou módulos com esses nomes já existam.
-
-A implementação deverá preservar o monólito modular e evitar abstrações desnecessárias.
-
-## 14. Critérios de aceitação
-
-A implementação futura somente será considerada aceita quando demonstrar:
-
-1. Recepção de `TaskRequest` válido.
-2. Rejeição de solicitação inválida.
-3. Identificação correta de agente compatível.
-4. Rejeição quando não houver agente compatível.
-5. Despacho para o agente selecionado.
-6. Recepção de `TaskResult`.
-7. Rejeição de resultado incompatível.
-8. Preservação dos identificadores de tarefa.
-9. Preservação de advertências e proveniência.
-10. Transições de estado válidas.
-11. Tratamento de falhas sem declarar sucesso indevido.
-12. Registro dos eventos relevantes.
-13. Testes unitários para os caminhos normais e excepcionais.
-14. Testes de integração entre orquestrador e agente simulado.
-15. Execução limpa do Ruff e da suíte de testes.
-
-Nenhum critério será considerado atendido apenas pela existência deste documento.
-
-## 15. Estratégia de implementação
-
-A implementação deverá ocorrer em etapas pequenas e verificáveis.
-
-### Etapa 1 — Revisão das dependências
-
-- Confirmar os contratos tipados no ambiente local.
-- Confirmar a estrutura atual de `core/`.
-- Identificar interfaces e configurações já existentes.
-- Evitar duplicação de responsabilidades.
-
-### Etapa 2 — Registro de agentes
-
-- Definir o modelo de capacidade.
-- Implementar o registro.
-- Testar registro, consulta e indisponibilidade.
-
-### Etapa 3 — Política de roteamento
-
-- Definir critérios determinísticos.
-- Implementar seleção.
-- Testar compatibilidade e ausência de agente elegível.
-
-### Etapa 4 — Execução
-
-- Definir a abstração de execução.
-- Implementar despacho interno.
-- Integrar agente simulado.
-- Validar o retorno.
-
-### Etapa 5 — Ciclo de vida
-
-- Implementar transições de estado.
-- Tratar rejeição, falha e resultado parcial.
-- Testar caminhos excepcionais.
-
-### Etapa 6 — Auditoria e observabilidade
-
-- Estruturar eventos.
-- Preservar proveniência.
-- Testar rastreabilidade ponta a ponta.
-
-### Etapa 7 — Validação
-
-- Ruff.
-- Pytest unitário.
-- Pytest de integração.
-- Revisão de cobertura.
-- Revisão dos limites de segurança.
-
-## 16. Decisões pendentes
-
-Os itens abaixo permanecem como propostas, não decisões aprovadas:
-
-1. Mecanismo de persistência do histórico de execução.
-2. Modelo de configuração de timeout.
-3. Política de cancelamento.
-4. Política de retentativas.
-5. Estratégia de concorrência.
-6. Limites de execução simultânea por agente.
-7. Política de prioridade entre tarefas.
-8. Formato definitivo dos eventos de auditoria.
-9. Interface executável do `AgentExecutor`.
-10. Estratégia de recuperação após reinicialização da aplicação.
-
-Essas decisões deverão ser tomadas antes da implementação dos mecanismos correspondentes.
-
-## 17. Relação com os contratos entre agentes
-
-Esta especificação depende dos contratos definidos em `docs/AGENT_CONTRACTS.md` e implementados em `core/contracts.py`.
-
-A especificação do orquestrador não substitui os contratos.
-
-Alterações nos contratos deverão ser avaliadas quanto à compatibilidade com o ciclo de vida, o roteamento e a execução.
-
-A versão dos contratos e a versão do orquestrador deverão ser controladas de maneira independente.
-
-## 18. Estado documental
-
-**Estado:** PROPOSTA TÉCNICA.
-
-Este documento especifica o comportamento esperado do orquestrador. Não comprova implementação, integração, persistência ou execução operacional.
-
-A implementação somente poderá ser classificada como concluída após evidência de código, testes identificáveis e validação dos critérios de aceitação.
+Roteamento automático permanece fora do escopo da V1.0 e não deve ser introduzido sem nova decisão explícita.

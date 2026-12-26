@@ -31,16 +31,23 @@ class AgentRegistry:
     def register(self, agent: AgentDescriptor) -> None:
         """Registra um agente sem permitir sobrescrita acidental."""
 
+        if not isinstance(agent, AgentDescriptor):
+            raise TypeError(
+                "agent deve ser uma instância de AgentDescriptor."
+            )
+
         with self._lock:
             if agent.agent_id in self._agents:
                 raise DuplicateAgentError(
                     f"O agente {agent.agent_id!r} já está registrado."
                 )
-
             self._agents[agent.agent_id] = agent
 
     def unregister(self, agent_id: str) -> AgentDescriptor:
         """Remove e devolve um agente registrado."""
+
+        if not isinstance(agent_id, str):
+            raise TypeError("agent_id deve ser uma string.")
 
         with self._lock:
             try:
@@ -53,6 +60,9 @@ class AgentRegistry:
     def get(self, agent_id: str) -> AgentDescriptor:
         """Obtém um agente pelo identificador exato."""
 
+        if not isinstance(agent_id, str):
+            raise TypeError("agent_id deve ser uma string.")
+
         with self._lock:
             try:
                 return self._agents[agent_id]
@@ -63,6 +73,9 @@ class AgentRegistry:
 
     def contains(self, agent_id: str) -> bool:
         """Verifica se um identificador está registrado."""
+
+        if not isinstance(agent_id, str):
+            raise TypeError("agent_id deve ser uma string.")
 
         with self._lock:
             return agent_id in self._agents

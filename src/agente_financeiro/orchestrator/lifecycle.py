@@ -61,20 +61,27 @@ _ALLOWED_TRANSITIONS: dict[
         OrchestrationState.COMPLETED,
         OrchestrationState.PARTIAL,
         OrchestrationState.FAILED,
+        OrchestrationState.REJECTED,
     }),
 }
 
 
 class ExecutionTracker:
-    """Mantém histórico de transições em memória."""
+    """Mantém histórico em memória, com transições atômicas e validadas."""
 
     def __init__(self) -> None:
         self._records: dict[UUID, ExecutionRecord] = {}
         self._lock = RLock()
 
+    @staticmethod
+    def _validate_task_id(task_id: UUID) -> None:
+        if not isinstance(task_id, UUID):
+            raise TypeError("task_id deve ser uma instância de UUID.")
+
     def start(self, task_id: UUID) -> ExecutionRecord:
         """Cria o registro inicial de uma tarefa."""
 
+        self._validate_task_id(task_id)
         now = datetime.now(UTC)
 
         with self._lock:
@@ -100,6 +107,12 @@ class ExecutionTracker:
     ) -> ExecutionRecord:
         """Aplica uma transição permitida e registra o histórico."""
 
+        self._validate_task_id(task_id)
+        if not isinstance(new_state, OrchestrationState):
+            raise TypeError(
+                "new_state deve ser uma instância de OrchestrationState."
+            )
+
         with self._lock:
             try:
                 current = self._records[task_id]
@@ -109,7 +122,6 @@ class ExecutionTracker:
                 ) from exc
 
             allowed = _ALLOWED_TRANSITIONS.get(current.state, frozenset())
-
             if new_state not in allowed:
                 raise LifecycleError(
                     f"Transição inválida: {current.state.value} "
@@ -123,13 +135,13 @@ class ExecutionTracker:
                 updated_at=datetime.now(UTC),
                 history=(*current.history, new_state),
             )
-
             self._records[task_id] = record
             return record
 
     def get(self, task_id: UUID) -> ExecutionRecord:
         """Obtém o registro atual de uma tarefa."""
 
+        self._validate_task_id(task_id)
         with self._lock:
             try:
                 return self._records[task_id]
@@ -145,7 +157,6 @@ class ExecutionTracker:
             return tuple(
                 sorted(
                     self._records.values(),
-                    key=lambda record: (record.created_at,
-                                        str(record.task_id)),
+                    key=lambda record: (record.created_at, str(record.task_id)),
                 )
             )
