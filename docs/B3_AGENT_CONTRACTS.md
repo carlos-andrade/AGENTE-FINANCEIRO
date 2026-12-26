@@ -1,12 +1,12 @@
 # CONTRATOS DO AGENTE DE MERCADO B3
 
-**Projeto:** AGENTE FINANCEIRO  
-**Documento:** `docs/B3_AGENT_CONTRACTS.md`  
-**Versão:** 0.3.0  
-**Escopo:** V1.0 — somente leitura  
-**Domínio:** `Domain.B3`  
-**Identificador do agente:** `b3.market`  
-**Estado:** Especificação técnica consolidada — proposta para implementação  
+**Projeto:** AGENTE FINANCEIRO
+**Documento:** `docs/B3_AGENT_CONTRACTS.md`
+**Versão:** 0.3.0
+**Escopo:** V1.0 — somente leitura
+**Domínio:** `Domain.B3`
+**Identificador do agente:** `b3.market`
+**Estado:** Especificação técnica consolidada — proposta para implementação
 **Universo-alvo:** Mercado completo da B3, com implementação progressiva.
 
 ---
@@ -1358,16 +1358,16 @@ Alterações no Core deverão ser propostas separadamente quando não forem estr
 
 ## 28. Estado final do documento
 
-**Documento:** `docs/B3_AGENT_CONTRACTS.md`  
-**Versão:** 0.3.0  
-**Estado:** Especificação técnica consolidada, proposta para implementação.  
-**Universo-alvo:** Mercado completo da B3.  
-**Estratégia:** Implementação progressiva.  
-**Domínio:** `Domain.B3`.  
-**Identificador do agente:** `b3.market`.  
-**Implementação do agente:** Pendente.  
-**Conectores B3:** Pendentes.  
-**Testes específicos do agente:** Pendentes.  
+**Documento:** `docs/B3_AGENT_CONTRACTS.md`
+**Versão:** 0.3.0
+**Estado:** Especificação técnica consolidada, proposta para implementação.
+**Universo-alvo:** Mercado completo da B3.
+**Estratégia:** Implementação progressiva.
+**Domínio:** `Domain.B3`.
+**Identificador do agente:** `b3.market`.
+**Implementação do agente:** Pendente.
+**Conectores B3:** Pendentes.
+**Testes específicos do agente:** Pendentes.
 **Cobertura operacional:** Pendente de implementação e validação por categoria.
 
 A especificação define a estrutura e os critérios de evolução do agente. Não declara funcionalidades inexistentes como implementadas e não autoriza operações financeiras.
