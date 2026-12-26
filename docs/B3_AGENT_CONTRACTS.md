@@ -1,10 +1,10 @@
 # Contratos do Agente de Mercado B3
 
-**Projeto:** AGENTE FINANCEIRO  
-**Versão do documento:** 0.2.0  
-**Escopo:** V1.0 — somente leitura  
-**Estado:** Especificação técnica proposta  
-**Domínio:** `Domain.B3`  
+**Projeto:** AGENTE FINANCEIRO
+**Versão do documento:** 0.2.0
+**Escopo:** V1.0 — somente leitura
+**Estado:** Especificação técnica proposta
+**Domínio:** `Domain.B3`
 **Identificador do agente proposto:** `b3.market`
 
 ---
@@ -808,12 +808,12 @@ Alterações de contrato que afetem outros agentes ou o orquestrador deverão se
 
 ## Estado final do documento
 
-**Documento:** `docs/B3_AGENT_CONTRACTS.md`  
-**Versão:** 0.2.0  
-**Estado:** Especificação técnica proposta.  
-**Implementação do agente:** Pendente.  
-**Conectores B3:** Pendentes.  
-**Testes específicos do agente:** Pendentes.  
+**Documento:** `docs/B3_AGENT_CONTRACTS.md`
+**Versão:** 0.2.0
+**Estado:** Especificação técnica proposta.
+**Implementação do agente:** Pendente.
+**Conectores B3:** Pendentes.
+**Testes específicos do agente:** Pendentes.
 **Subconjunto operacional inicial:** Pendente de confirmação.
 
 A especificação define a fronteira técnica do agente, mas não declara funcionalidades inexistentes como implementadas.
