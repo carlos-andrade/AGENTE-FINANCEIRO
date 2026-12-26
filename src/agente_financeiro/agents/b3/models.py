@@ -86,18 +86,22 @@ class B3OHLCVBar(B3DomainModel):
 
 
 class B3ProviderMetadata(B3DomainModel):
-    """Identificação da fonte e da evidência de um provider."""
+    """Identificação da fonte, evidência e natureza dos dados."""
 
     source: SourceReference
     evidence: EvidenceRecord
 
+    is_synthetic: bool = True
+    unit: str = Field(
+        default="synthetic_price_units",
+        min_length=1,
+        max_length=64,
+    )
+
     @model_validator(mode="after")
     def validate_source_evidence_relation(self) -> Self:
-        """Garante que a evidência pertence à fonte declarada."""
-
         if self.source.source_id != self.evidence.source_id:
             raise ValueError(
                 "A evidência deve pertencer à fonte declarada."
             )
-
         return self

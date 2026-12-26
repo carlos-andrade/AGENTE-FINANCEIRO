@@ -176,7 +176,7 @@ class B3MarketAgent:
                     "bars": [],
                     "records_returned": 0,
                     "data_origin": self._metadata.source.namespace,
-                    "market_data": False,
+                    "market_data": not self._metadata.is_synthetic,
                 },
                 evidence_ids=(evidence_id,),
                 provenance_ids=(provenance.provenance_id,),
@@ -224,11 +224,25 @@ class B3MarketAgent:
             data_as_of=data_as_of,
             collected_at=generated_at,
             frequency=DataFrequency.DAILY,
-            unit="synthetic_price_units",
+            unit=self._metadata.unit,
             quality=DataQuality.VALID,
             evidence_ids=(evidence_id,),
             provenance_ids=(provenance.provenance_id,),
         )
+
+        warnings: tuple[ContractWarning, ...] = ()
+
+        if self._metadata.is_synthetic:
+            warnings = (
+                ContractWarning(
+                    code="SYNTHETIC_FIXTURE",
+                    message=(
+                        "Dados sintéticos de teste. "
+                        "Não utilizar em análises de mercado."
+                    ),
+                    severity=WarningSeverity.INFO,
+                ),
+            )
 
         return TaskResult(
             task_id=request.task_id,
@@ -242,7 +256,7 @@ class B3MarketAgent:
                 "frequency": "daily",
                 "records_returned": len(ordered_bars),
                 "data_origin": self._metadata.source.namespace,
-                "market_data": False,
+                "market_data": not self._metadata.is_synthetic,
                 "bars": [
                     self._serialize_bar(bar)
                     for bar in ordered_bars
@@ -251,16 +265,7 @@ class B3MarketAgent:
             sources=(data_reference,),
             evidence_ids=(evidence_id,),
             provenance_ids=(provenance.provenance_id,),
-            warnings=(
-                ContractWarning(
-                    code="SYNTHETIC_FIXTURE",
-                    message=(
-                        "Dados sintéticos de teste. "
-                        "Não utilizar em análises de mercado."
-                    ),
-                    severity=WarningSeverity.INFO,
-                ),
-            ),
+            warnings=warnings,
         )
 
     def _create_provenance(
