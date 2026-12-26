@@ -67,17 +67,12 @@ class B3OHLCVBar(B3DomainModel):
     )
     @classmethod
     def validate_finite_decimal(cls, value: Decimal) -> Decimal:
-        """Impede valores NaN e infinitos."""
-
         if not value.is_finite():
             raise ValueError("O valor decimal deve ser finito.")
-
         return value
 
     @model_validator(mode="after")
     def validate_ohlc_consistency(self) -> Self:
-        """Valida a coerência matemática dos preços."""
-
         if self.high < self.low:
             raise ValueError("high não pode ser inferior a low.")
 

@@ -2,7 +2,6 @@
 """Agente de validação de dados de mercado B3."""
 
 from datetime import UTC, datetime, time
-from uuid import UUID
 
 from pydantic import ValidationError
 
@@ -26,10 +25,7 @@ from agente_financeiro.core.enums import (
     DataQuality,
     Domain,
 )
-from agente_financeiro.core.evidence import (
-    IngestionMethod,
-    ProvenanceRecord,
-)
+from agente_financeiro.core.evidence import IngestionMethod, ProvenanceRecord
 
 B3_AGENT_ID = "b3.market"
 B3_TASK_VALIDATE = "b3.market.validate"
@@ -40,7 +36,6 @@ class B3MarketAgent:
 
     def __init__(self, provider: B3OHLCVProvider) -> None:
         self._provider = provider
-
         metadata = provider.metadata
 
         if not isinstance(metadata, B3ProviderMetadata):
@@ -54,14 +49,10 @@ class B3MarketAgent:
         """Executa a validação de uma consulta OHLCV."""
 
         if request.agent_id != B3_AGENT_ID:
-            raise ValueError(
-                "agent_id incompatível com B3MarketAgent."
-            )
+            raise ValueError("agent_id incompatível com B3MarketAgent.")
 
         if request.domain != Domain.B3:
-            raise ValueError(
-                "Domínio incompatível com B3MarketAgent."
-            )
+            raise ValueError("Domínio incompatível com B3MarketAgent.")
 
         if request.task_type != B3_TASK_VALIDATE:
             raise ValueError("Tipo de tarefa não suportado.")
@@ -88,9 +79,6 @@ class B3MarketAgent:
 
         constraints = request.constraints
 
-        # Barras diárias possuem uma data de negociação, mas não
-        # necessariamente o instante de publicação ou atualização.
-        # Não é correto simular precisão de segundos com meia-noite UTC.
         if constraints.max_data_age_seconds is not None:
             return self._rejected_result(
                 request,
@@ -173,7 +161,6 @@ class B3MarketAgent:
 
         generated_at = datetime.now(UTC)
         provenance = self._create_provenance(generated_at)
-
         evidence_id = self._metadata.evidence.evidence_id
 
         if not ordered_bars:
@@ -222,8 +209,8 @@ class B3MarketAgent:
 
         last_trading_date = ordered_bars[-1].trading_date
 
-        # DataReference exige datetime. Para barras diárias, o contrato
-        # representa a data de negociação à meia-noite UTC. Isso não
+        # DataReference exige datetime. Para barras diárias, a data
+        # de negociação é representada à meia-noite UTC. Isso não
         # significa que a fonte publicou o dado nesse instante.
         data_as_of = datetime.combine(
             last_trading_date,
