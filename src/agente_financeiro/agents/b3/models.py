@@ -1,10 +1,22 @@
+
 """Modelos de domínio para dados de mercado B3."""
 
 from datetime import date
 from decimal import Decimal
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
+
+from agente_financeiro.core.evidence import (
+    EvidenceRecord,
+    SourceReference,
+)
 
 
 class B3DomainModel(BaseModel):
@@ -44,7 +56,23 @@ class B3OHLCVBar(B3DomainModel):
     close: Decimal = Field(gt=0)
 
     volume: Decimal = Field(ge=0)
-    trades: int | None = Field(default=None, ge=0)
+    trades: int | None = Field(default=None, ge=0, strict=True)
+
+    @field_validator(
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+    )
+    @classmethod
+    def validate_finite_decimal(cls, value: Decimal) -> Decimal:
+        """Impede valores NaN e infinitos."""
+
+        if not value.is_finite():
+            raise ValueError("O valor decimal deve ser finito.")
+
+        return value
 
     @model_validator(mode="after")
     def validate_ohlc_consistency(self) -> Self:
@@ -58,5 +86,23 @@ class B3OHLCVBar(B3DomainModel):
 
         if not self.low <= self.close <= self.high:
             raise ValueError("close deve estar entre low e high.")
+
+        return self
+
+
+class B3ProviderMetadata(B3DomainModel):
+    """Identificação da fonte e da evidência de um provider."""
+
+    source: SourceReference
+    evidence: EvidenceRecord
+
+    @model_validator(mode="after")
+    def validate_source_evidence_relation(self) -> Self:
+        """Garante que a evidência pertence à fonte declarada."""
+
+        if self.source.source_id != self.evidence.source_id:
+            raise ValueError(
+                "A evidência deve pertencer à fonte declarada."
+            )
 
         return self

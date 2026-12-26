@@ -1,12 +1,15 @@
+
 """Agente de validação de dados de mercado B3."""
 
 from datetime import UTC, datetime, time
+from uuid import UUID
 
 from pydantic import ValidationError
 
 from agente_financeiro.agents.b3.models import (
     B3MarketQuery,
     B3OHLCVBar,
+    B3ProviderMetadata,
 )
 from agente_financeiro.agents.b3.providers import B3OHLCVProvider
 from agente_financeiro.core.contracts import (
@@ -22,14 +25,10 @@ from agente_financeiro.core.enums import (
     DataKind,
     DataQuality,
     Domain,
-    SourceTier,
 )
 from agente_financeiro.core.evidence import (
-    EvidenceRecord,
-    EvidenceType,
     IngestionMethod,
     ProvenanceRecord,
-    SourceReference,
 )
 
 B3_AGENT_ID = "b3.market"
@@ -42,35 +41,27 @@ class B3MarketAgent:
     def __init__(self, provider: B3OHLCVProvider) -> None:
         self._provider = provider
 
-        self._source = SourceReference(
-            namespace="agente-financeiro-test-fixture",
-            name="Fixture interna sintética OHLCV",
-            publisher="AGENTE FINANCEIRO",
-            tier=SourceTier.INTERNAL,
-            description=(
-                "Fonte exclusivamente destinada a testes "
-                "determinísticos do agente B3."
-            ),
-        )
+        metadata = provider.metadata
 
-        self._evidence = EvidenceRecord(
-            source_id=self._source.source_id,
-            evidence_type=EvidenceType.INTERNAL_RECORD,
-            title="Fixture sintética OHLCV versão 1.0.0",
-            description=(
-                "Registros artificiais. Não representam "
-                "observações reais de mercado."
-            ),
-        )
+        if not isinstance(metadata, B3ProviderMetadata):
+            raise TypeError(
+                "O provider deve fornecer B3ProviderMetadata."
+            )
+
+        self._metadata = metadata
 
     def execute(self, request: TaskRequest) -> TaskResult:
         """Executa a validação de uma consulta OHLCV."""
 
         if request.agent_id != B3_AGENT_ID:
-            raise ValueError("agent_id incompatível com B3MarketAgent.")
+            raise ValueError(
+                "agent_id incompatível com B3MarketAgent."
+            )
 
         if request.domain != Domain.B3:
-            raise ValueError("Domínio incompatível com B3MarketAgent.")
+            raise ValueError(
+                "Domínio incompatível com B3MarketAgent."
+            )
 
         if request.task_type != B3_TASK_VALIDATE:
             raise ValueError("Tipo de tarefa não suportado.")
@@ -82,32 +73,95 @@ class B3MarketAgent:
                 request,
                 code="B3_QUERY_INVALID",
                 message="Os parâmetros da consulta B3 são inválidos.",
-                details={"validation_errors": exc.errors()},
+                details={
+                    "validation_errors": [
+                        {
+                            "location": ".".join(
+                                str(part) for part in error["loc"]
+                            ),
+                            "type": error["type"],
+                        }
+                        for error in exc.errors()
+                    ]
+                },
+            )
+
+        constraints = request.constraints
+
+        # Barras diárias possuem uma data de negociação, mas não
+        # necessariamente o instante de publicação ou atualização.
+        # Não é correto simular precisão de segundos com meia-noite UTC.
+        if constraints.max_data_age_seconds is not None:
+            return self._rejected_result(
+                request,
+                code="B3_AGE_CONSTRAINT_UNSUPPORTED",
+                message=(
+                    "O provider atual não fornece timestamps "
+                    "suficientes para validar max_data_age_seconds."
+                ),
+                details={
+                    "constraint": "max_data_age_seconds",
+                    "available_granularity": "daily_date",
+                },
+            )
+
+        upper_date = constraints.date_to
+
+        if constraints.reference_date is not None:
+            if (
+                upper_date is None
+                or constraints.reference_date < upper_date
+            ):
+                upper_date = constraints.reference_date
+
+        if (
+            constraints.date_from is not None
+            and upper_date is not None
+            and constraints.date_from > upper_date
+        ):
+            return self._rejected_result(
+                request,
+                code="B3_DATE_CONSTRAINT_CONFLICT",
+                message=(
+                    "O intervalo solicitado é incompatível "
+                    "com reference_date."
+                ),
+                details={
+                    "date_from": constraints.date_from.isoformat(),
+                    "effective_date_to": upper_date.isoformat(),
+                },
             )
 
         try:
-            bars = self._provider.get_bars(query.symbol)
+            raw_bars = self._provider.get_bars(query.symbol)
+
+            self._validate_provider_bars(
+                raw_bars,
+                requested_symbol=query.symbol,
+            )
 
             filtered_bars = tuple(
                 bar
-                for bar in bars
-                if self._within_constraints(bar, request)
+                for bar in raw_bars
+                if (
+                    constraints.date_from is None
+                    or bar.trading_date >= constraints.date_from
+                )
+                and (
+                    upper_date is None
+                    or bar.trading_date <= upper_date
+                )
             )
 
         except Exception as exc:
-            return TaskResult(
-                task_id=request.task_id,
-                agent_id=B3_AGENT_ID,
-                domain=Domain.B3,
-                status=TaskStatus.FAILED,
-                result=None,
-                warnings=(
-                    ContractWarning(
-                        code="B3_PROVIDER_FAILURE",
-                        message="Falha durante a leitura do provider B3.",
-                        details={"error_type": type(exc).__name__},
-                    ),
+            return self._failed_result(
+                request,
+                code="B3_PROVIDER_INVALID_DATA",
+                message=(
+                    "O provider falhou ou retornou dados "
+                    "incompatíveis com o contrato B3."
                 ),
+                error_type=type(exc).__name__,
             )
 
         ordered_bars = tuple(
@@ -117,60 +171,75 @@ class B3MarketAgent:
             )
         )
 
+        generated_at = datetime.now(UTC)
+        provenance = self._create_provenance(generated_at)
+
+        evidence_id = self._metadata.evidence.evidence_id
+
         if not ordered_bars:
             return TaskResult(
                 task_id=request.task_id,
                 agent_id=B3_AGENT_ID,
                 domain=Domain.B3,
                 status=TaskStatus.PARTIAL,
+                generated_at=generated_at,
                 result={
                     "symbol": query.symbol,
                     "frequency": "daily",
                     "bars": [],
                     "records_returned": 0,
-                    "data_origin": "synthetic_internal_fixture",
+                    "data_origin": self._metadata.source.namespace,
+                    "market_data": False,
                 },
+                evidence_ids=(evidence_id,),
+                provenance_ids=(provenance.provenance_id,),
                 warnings=(
                     ContractWarning(
                         code="B3_NO_DATA_MATCH",
                         message=(
-                            "Nenhum registro foi encontrado "
-                            "para a consulta solicitada."
+                            "O provider não retornou observações "
+                            "para o instrumento solicitado. "
+                            "Isso não comprova que o instrumento "
+                            "não exista."
                         ),
                         severity=WarningSeverity.WARNING,
+                        details={
+                            "symbol": query.symbol,
+                            "date_from": (
+                                constraints.date_from.isoformat()
+                                if constraints.date_from
+                                else None
+                            ),
+                            "effective_date_to": (
+                                upper_date.isoformat()
+                                if upper_date
+                                else None
+                            ),
+                        },
                     ),
                 ),
             )
 
-        generated_at = datetime.now(UTC)
+        last_trading_date = ordered_bars[-1].trading_date
 
-        provenance = ProvenanceRecord(
-            source_id=self._source.source_id,
-            evidence_ids=(self._evidence.evidence_id,),
-            ingestion_method=IngestionMethod.INTERNAL_PROCESS,
-            received_at=generated_at,
-            source_effective_at=datetime.combine(
-                ordered_bars[-1].trading_date,
-                time.min,
-                tzinfo=UTC,
-            ),
-            transformation_name="fixture_ohlcv_provider",
-            transformation_version="1.0.0",
+        # DataReference exige datetime. Para barras diárias, o contrato
+        # representa a data de negociação à meia-noite UTC. Isso não
+        # significa que a fonte publicou o dado nesse instante.
+        data_as_of = datetime.combine(
+            last_trading_date,
+            time.min,
+            tzinfo=UTC,
         )
 
         data_reference = DataReference(
-            source_id=self._source.source_id,
+            source_id=self._metadata.source.source_id,
             data_kind=DataKind.OHLCV,
-            data_as_of=datetime.combine(
-                ordered_bars[-1].trading_date,
-                time.min,
-                tzinfo=UTC,
-            ),
+            data_as_of=data_as_of,
             collected_at=generated_at,
             frequency=DataFrequency.DAILY,
             unit="synthetic_price_units",
             quality=DataQuality.VALID,
-            evidence_ids=(self._evidence.evidence_id,),
+            evidence_ids=(evidence_id,),
             provenance_ids=(provenance.provenance_id,),
         )
 
@@ -180,12 +249,12 @@ class B3MarketAgent:
             domain=Domain.B3,
             status=TaskStatus.SUCCESS,
             generated_at=generated_at,
-            data_as_of=data_reference.data_as_of,
+            data_as_of=data_as_of,
             result={
                 "symbol": query.symbol,
                 "frequency": "daily",
                 "records_returned": len(ordered_bars),
-                "data_origin": "synthetic_internal_fixture",
+                "data_origin": self._metadata.source.namespace,
                 "market_data": False,
                 "bars": [
                     self._serialize_bar(bar)
@@ -193,7 +262,7 @@ class B3MarketAgent:
                 ],
             },
             sources=(data_reference,),
-            evidence_ids=(self._evidence.evidence_id,),
+            evidence_ids=(evidence_id,),
             provenance_ids=(provenance.provenance_id,),
             warnings=(
                 ContractWarning(
@@ -207,31 +276,59 @@ class B3MarketAgent:
             ),
         )
 
+    def _create_provenance(
+        self,
+        received_at: datetime,
+    ) -> ProvenanceRecord:
+        """Cria proveniência vinculada à fonte e à evidência."""
+
+        return ProvenanceRecord(
+            source_id=self._metadata.source.source_id,
+            evidence_ids=(self._metadata.evidence.evidence_id,),
+            ingestion_method=IngestionMethod.INTERNAL_PROCESS,
+            received_at=received_at,
+            transformation_name="b3_ohlcv_provider_validation",
+            transformation_version="1.1.0",
+        )
+
     @staticmethod
-    def _within_constraints(
+    def _validate_provider_bars(
+        bars: object,
+        requested_symbol: str,
+    ) -> None:
+        """Valida estrutura, identidade e unicidade das observações."""
+
+        if not isinstance(bars, tuple):
+            raise TypeError(
+                "O provider deve retornar uma tupla de B3OHLCVBar."
+            )
+
+        seen_dates: set[object] = set()
+
+        for bar in bars:
+            if not isinstance(bar, B3OHLCVBar):
+                raise TypeError(
+                    "O provider retornou um registro "
+                    "que não é B3OHLCVBar."
+                )
+
+            if bar.symbol != requested_symbol:
+                raise ValueError(
+                    "O provider retornou símbolo diferente "
+                    "do solicitado."
+                )
+
+            if bar.trading_date in seen_dates:
+                raise ValueError(
+                    "O provider retornou datas de negociação duplicadas."
+                )
+
+            seen_dates.add(bar.trading_date)
+
+    @staticmethod
+    def _serialize_bar(
         bar: B3OHLCVBar,
-        request: TaskRequest,
-    ) -> bool:
-        """Aplica o intervalo temporal da solicitação."""
-
-        constraints = request.constraints
-
-        if (
-            constraints.date_from is not None
-            and bar.trading_date < constraints.date_from
-        ):
-            return False
-
-        if (
-            constraints.date_to is not None
-            and bar.trading_date > constraints.date_to
-        ):
-            return False
-
-        return True
-
-    @staticmethod
-    def _serialize_bar(bar: B3OHLCVBar) -> dict[str, object]:
+    ) -> dict[str, str | int | None]:
         """Serializa valores sem perder precisão decimal."""
 
         return {
@@ -266,6 +363,31 @@ class B3MarketAgent:
                     message=message,
                     severity=WarningSeverity.ERROR,
                     details=details,
+                ),
+            ),
+        )
+
+    @staticmethod
+    def _failed_result(
+        request: TaskRequest,
+        code: str,
+        message: str,
+        error_type: str,
+    ) -> TaskResult:
+        """Produz falha operacional sem expor detalhes internos."""
+
+        return TaskResult(
+            task_id=request.task_id,
+            agent_id=B3_AGENT_ID,
+            domain=Domain.B3,
+            status=TaskStatus.FAILED,
+            result=None,
+            warnings=(
+                ContractWarning(
+                    code=code,
+                    message=message,
+                    severity=WarningSeverity.ERROR,
+                    details={"error_type": error_type},
                 ),
             ),
         )

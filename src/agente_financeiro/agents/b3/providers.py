@@ -1,14 +1,29 @@
+
 """Providers de dados de mercado do domínio B3."""
 
 from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
-from agente_financeiro.agents.b3.models import B3OHLCVBar
+from agente_financeiro.agents.b3.models import (
+    B3OHLCVBar,
+    B3ProviderMetadata,
+)
+from agente_financeiro.core.enums import SourceTier
+from agente_financeiro.core.evidence import (
+    EvidenceRecord,
+    EvidenceType,
+    SourceReference,
+)
 
 
 class B3OHLCVProvider(Protocol):
     """Interface de leitura de dados OHLCV."""
+
+    @property
+    def metadata(self) -> B3ProviderMetadata:
+        """Metadados de origem e evidência do provider."""
+        ...
 
     def get_bars(
         self,
@@ -28,6 +43,32 @@ class FixtureOHLCVProvider:
     FIXTURE_SYMBOL = "TEST3"
 
     def __init__(self) -> None:
+        source = SourceReference(
+            namespace="agente-financeiro-test-fixture",
+            name="Fixture interna sintética OHLCV",
+            publisher="AGENTE FINANCEIRO",
+            tier=SourceTier.INTERNAL,
+            description=(
+                "Fonte exclusivamente destinada a testes "
+                "determinísticos do agente B3."
+            ),
+        )
+
+        evidence = EvidenceRecord(
+            source_id=source.source_id,
+            evidence_type=EvidenceType.INTERNAL_RECORD,
+            title="Fixture sintética OHLCV versão 1.0.0",
+            description=(
+                "Registros artificiais. Não representam "
+                "observações reais de mercado."
+            ),
+        )
+
+        self._metadata = B3ProviderMetadata(
+            source=source,
+            evidence=evidence,
+        )
+
         self._bars = (
             B3OHLCVBar(
                 symbol=self.FIXTURE_SYMBOL,
@@ -60,6 +101,12 @@ class FixtureOHLCVProvider:
                 trades=1600,
             ),
         )
+
+    @property
+    def metadata(self) -> B3ProviderMetadata:
+        """Retorna os metadados imutáveis da fonte."""
+
+        return self._metadata
 
     def get_bars(
         self,
