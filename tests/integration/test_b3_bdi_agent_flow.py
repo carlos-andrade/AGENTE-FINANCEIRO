@@ -4,13 +4,14 @@
 from __future__ import annotations
 
 from datetime import date
+
 import httpx
 
 from agente_financeiro.agents.b3 import (
-    B3BDIConsolidatedTradesProvider,
-    B3AgentExecutor,
-    B3MarketAgent,
     B3_TASK_DERIVATIVES_SUMMARY,
+    B3AgentExecutor,
+    B3BDIConsolidatedTradesProvider,
+    B3MarketAgent,
     FixtureOHLCVProvider,
 )
 from agente_financeiro.core.contracts import TaskConstraints, TaskRequest, TaskStatus
