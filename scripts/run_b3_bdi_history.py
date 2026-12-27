@@ -1,7 +1,11 @@
 """Coleta histórica diária B3 BDI pelo fluxo completo do agente/orquestrador.
 
 Exemplo:
-python scripts/run_b3_bdi_history.py --from 2026-12-01 --to 2026-12-23 --ticker WING27 --isin BRBMEFWIN3Z9
+python scripts/run_b3_bdi_history.py `
+  --from 2026-12-01 `
+  --to 2026-12-23 `
+  --ticker WING27 `
+  --isin BRBMEFWIN3Z9
 
 Gera:
 - b3_bdi_history.csv: uma linha por data consultada;
@@ -35,7 +39,6 @@ from agente_financeiro.orchestrator.models import AgentDescriptor
 from agente_financeiro.orchestrator.registry import AgentRegistry
 from agente_financeiro.orchestrator.service import OrchestratorService
 
-
 CSV_FIELDS = [
     "trading_date",
     "status",
@@ -64,8 +67,10 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Executa coleta histórica diária da B3 BDI pelo agente B3."
     )
-    parser.add_argument("--from", dest="date_from", required=True, type=date.fromisoformat)
-    parser.add_argument("--to", dest="date_to", required=True, type=date.fromisoformat)
+    parser.add_argument("--from", dest="date_from",
+                        required=True, type=date.fromisoformat)
+    parser.add_argument("--to", dest="date_to",
+                        required=True, type=date.fromisoformat)
     parser.add_argument("--ticker", required=True)
     parser.add_argument("--isin", required=True)
     parser.add_argument(
