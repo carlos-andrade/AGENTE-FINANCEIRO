@@ -1,10 +1,5 @@
 
-"""Provider somente leitura para a B3 BDI Table API.
-
-Escopo V1: tabela ConsolidatedTradesDerivatives para um pregão e um par
-ticker/ISIN. O payload multi-instrumento é processado em memória; somente
-o registro exato solicitado é devolvido ao chamador.
-"""
+"""Provider somente leitura para a B3 BDI Table API."""
 
 from __future__ import annotations
 
@@ -155,17 +150,17 @@ class B3BDIProviderProtocol(Protocol):
 def _clean(value: str | None) -> str | None:
     if value is None:
         return None
+
     normalized = value.strip()
     return normalized if normalized and normalized not in {"-", "—", "N/A"} else None
 
 
 def _decimal(value: str | None) -> Decimal | None:
     cleaned = _clean(value)
+
     if cleaned is None:
         return None
 
-    # A API BDI usa vírgulas como separadores de milhares nos campos numéricos
-    # observados. Não reinterpretar vírgula como separador decimal.
     normalized = cleaned.replace(",", "")
 
     try:
@@ -192,11 +187,7 @@ def _integer(value: str | None) -> int | None:
 
 
 class B3BDIConsolidatedTradesProvider:
-    """Consulta a BDI Table API sem persistir o payload multi-instrumento.
-
-    O provider não cria cache, não grava arquivos e não tenta contornar
-    autenticação, controles técnicos ou limites do serviço.
-    """
+    """Consulta a BDI Table API sem persistir o payload multi-instrumento."""
 
     MAX_RESPONSE_BYTES = 25 * 1024 * 1024
 
@@ -342,25 +333,56 @@ class B3BDIConsolidatedTradesProvider:
         except UnicodeDecodeError:
             text = content.decode("iso-8859-1")
 
-        lines = [line for line in text.splitlines() if line.strip()]
-
-        if lines and lines[0].lower().startswith("status do arquivo:"):
-            lines = lines[1:]
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
 
         if not lines:
-            raise ValueError("CSV BDI sem cabeçalho.")
+            raise ValueError("CSV BDI sem conteúdo.")
 
-        # O endpoint documentado usa ';'. Falhar explicitamente se o cabeçalho
-        # não expuser as colunas de identidade evita aceitar HTML/CSV errado.
+        header_index = None
+
+        for index, line in enumerate(lines):
+            normalized = line.casefold()
+
+            if "ticker symbol" in normalized and "isin code" in normalized:
+                header_index = index
+                break
+
+        if header_index is None:
+            raise ValueError(
+                "Schema CSV BDI incompatível: cabeçalho de ticker/ISIN ausente."
+            )
+
+        data_lines = lines[header_index:]
+
+        if len(data_lines) == 1:
+            return []
+
+        if len(data_lines) == 2:
+            result_message = data_lines[1].strip().casefold()
+
+            if result_message in {
+                "no results found",
+                "nenhum resultado encontrado",
+                "nenhum registro encontrado",
+            }:
+                return []
+
         reader = csv.DictReader(
-            io.StringIO("\n".join(lines)),
+            io.StringIO("\n".join(data_lines)),
             delimiter=";",
         )
 
-        if not reader.fieldnames or not (
-            "Ticker symbol" in reader.fieldnames
-            and "ISIN code" in reader.fieldnames
-        ):
+        if not reader.fieldnames:
+            raise ValueError("CSV BDI sem cabeçalho válido.")
+
+        required_headers = {"ticker symbol", "isin code"}
+        actual_headers = {
+            header.strip().casefold()
+            for header in reader.fieldnames
+            if header
+        }
+
+        if not required_headers.issubset(actual_headers):
             raise ValueError(
                 "Schema CSV BDI incompatível: colunas de ticker/ISIN ausentes."
             )
@@ -368,10 +390,21 @@ class B3BDIConsolidatedTradesProvider:
         rows = [dict(row) for row in reader]
 
         if not rows:
-            raise ValueError(
-                "CSV BDI sem linhas; ausência de linhas não prova "
-                "ausência de negociação."
-            )
+            return []
+
+        if len(rows) == 1:
+            values = [str(value or "").strip().casefold()
+                      for value in rows[0].values()]
+
+            if any(
+                value in {
+                    "no results found",
+                    "nenhum resultado encontrado",
+                    "nenhum registro encontrado",
+                }
+                for value in values
+            ):
+                return []
 
         return rows
 
