@@ -12,6 +12,7 @@ from agente_financeiro.agents.b3.bdi import (
     B3BDIProviderMetadata,
     B3BDIProviderProtocol,
     B3BDIQuery,
+    B3BDIQueryResponse,
 )
 from agente_financeiro.agents.b3.executor import B3AgentExecutor
 from agente_financeiro.agents.b3.models import (
@@ -31,6 +32,7 @@ __all__ = [
     "B3BDIConsolidatedTrade",
     "B3BDIConsolidatedTradesProvider",
     "B3BDIProviderMetadata",
+    "B3BDIQueryResponse",
     "B3BDIProviderProtocol",
     "B3BDIQuery",
     "B3MarketAgent",

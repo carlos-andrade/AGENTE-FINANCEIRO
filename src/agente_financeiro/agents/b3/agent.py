@@ -5,6 +5,8 @@ from datetime import UTC, datetime, time
 from pydantic import ValidationError
 
 from agente_financeiro.agents.b3.bdi import (
+    BDI_TABLE_API_URL,
+    BDI_TRADES_TABLE,
     B3BDIProviderMetadata,
     B3BDIProviderProtocol,
     B3BDIQuery,
@@ -347,7 +349,7 @@ class B3MarketAgent:
         evidence_id = metadata.evidence.evidence_id
 
         try:
-            trade = self._bdi_provider.get_consolidated_trade(query)
+            query_response = self._bdi_provider.get_query_response(query)
         except Exception as exc:
             return self._failed_result(
                 request,
@@ -355,6 +357,19 @@ class B3MarketAgent:
                 message="A consulta ao provider BDI falhou.",
                 error_type=type(exc).__name__,
             )
+
+        provenance = query_response.provenance
+        trade = query_response.trade
+        data_reference = DataReference(
+            source_id=metadata.source.source_id,
+            data_kind=DataKind.TRADE,
+            data_as_of=None,
+            collected_at=query_response.received_at,
+            frequency=DataFrequency.DAILY,
+            quality=DataQuality.UNVERIFIED,
+            evidence_ids=(evidence_id,),
+            provenance_ids=(provenance.provenance_id,),
+        )
 
         if trade is None:
             return TaskResult(
@@ -369,9 +384,13 @@ class B3MarketAgent:
                     "isin": query.isin,
                     "records_returned": 0,
                     "data_origin": metadata.source.namespace,
-                    "table_name": "ConsolidatedTradesDerivatives",
+                    "table_name": BDI_TRADES_TABLE,
+                    "source_endpoint": BDI_TABLE_API_URL,
+                    "source_payload_sha256": query_response.payload_sha256,
                 },
+                sources=(data_reference,),
                 evidence_ids=(evidence_id,),
+                provenance_ids=(provenance.provenance_id,),
                 warnings=(
                     ContractWarning(
                         code="B3_BDI_NO_MATCH",
@@ -390,22 +409,6 @@ class B3MarketAgent:
                 ),
             )
 
-        provenance = self._bdi_provider.create_provenance(
-            payload_sha256=trade.source_payload_sha256,
-            received_at=generated_at,
-        )
-
-        data_reference = DataReference(
-            source_id=metadata.source.source_id,
-            data_kind=DataKind.TRADE,
-            data_as_of=None,
-            collected_at=generated_at,
-            frequency=DataFrequency.DAILY,
-            quality=DataQuality.UNVERIFIED,
-            evidence_ids=(evidence_id,),
-            provenance_ids=(provenance.provenance_id,),
-        )
-
         result_data = {
             "trading_date": trade.trading_date.isoformat(),
             "ticker": trade.ticker,
@@ -416,36 +419,22 @@ class B3MarketAgent:
             "data_origin": metadata.source.namespace,
             "table_name": trade.table_name,
             "source_endpoint": trade.source_endpoint,
-            "source_payload_sha256": trade.source_payload_sha256,
+            "source_payload_sha256": query_response.payload_sha256,
             "opening_price": (
-                str(trade.opening_price)
-                if trade.opening_price is not None
-                else None
+                str(trade.opening_price) if trade.opening_price is not None else None
             ),
             "minimum_price": (
-                str(trade.minimum_price)
-                if trade.minimum_price is not None
-                else None
+                str(trade.minimum_price) if trade.minimum_price is not None else None
             ),
             "maximum_price": (
-                str(trade.maximum_price)
-                if trade.maximum_price is not None
-                else None
+                str(trade.maximum_price) if trade.maximum_price is not None else None
             ),
             "trade_average_price": (
-                str(trade.trade_average_price)
-                if trade.trade_average_price is not None
-                else None
+                str(trade.trade_average_price) if trade.trade_average_price is not None else None
             ),
-            "last_price": (
-                str(trade.last_price)
-                if trade.last_price is not None
-                else None
-            ),
+            "last_price": (str(trade.last_price) if trade.last_price is not None else None),
             "trade_quantity": trade.trade_quantity,
-            "financial_instrument_quantity": (
-                trade.financial_instrument_quantity
-            ),
+            "financial_instrument_quantity": (trade.financial_instrument_quantity),
             "national_financial_volume": (
                 str(trade.national_financial_volume)
                 if trade.national_financial_volume is not None
@@ -458,12 +447,8 @@ class B3MarketAgent:
                 "trade_average_price": trade.trade_average_price_raw,
                 "last_price": trade.last_price_raw,
                 "trade_quantity": trade.trade_quantity_raw,
-                "financial_instrument_quantity": (
-                    trade.financial_instrument_quantity_raw
-                ),
-                "national_financial_volume": (
-                    trade.national_financial_volume_raw
-                ),
+                "financial_instrument_quantity": (trade.financial_instrument_quantity_raw),
+                "national_financial_volume": (trade.national_financial_volume_raw),
             },
         }
 

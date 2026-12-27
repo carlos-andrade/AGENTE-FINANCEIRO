@@ -1,5 +1,6 @@
 """Testes offline do provider B3 BDI Table API."""
 
+import hashlib
 from datetime import date
 from decimal import Decimal
 
@@ -121,3 +122,88 @@ def test_provider_metadata_links_source_and_evidence() -> None:
     provider = make_provider()
     assert provider.metadata.source.source_id == provider.metadata.evidence.source_id
     assert provider.metadata.source.tier.value == "official"
+
+
+def _query() -> B3BDIQuery:
+    return B3BDIQuery(
+        trading_date=date(2026, 11, 25),
+        ticker="WINZ26",
+        isin="BRBMEFWIN3R6",
+    )
+
+
+def _provider_with_response(
+    *,
+    content: bytes = CSV,
+    headers: dict[str, str] | None = None,
+) -> B3BDIConsolidatedTradesProvider:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            content=content,
+            headers=headers or {"content-type": "text/csv"},
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    return B3BDIConsolidatedTradesProvider(client=client)
+
+
+def test_provider_query_response_records_no_match_provenance() -> None:
+    no_match_payload = CSV.replace(b"WINZ26", b"ABCD26")
+    provider = _provider_with_response(content=no_match_payload)
+    try:
+        response = provider.get_query_response(_query())
+        assert response.trade is None
+        assert response.payload_sha256 == hashlib.sha256(no_match_payload).hexdigest()
+        assert response.provenance.payload_sha256 == response.payload_sha256
+        assert response.provenance.received_at == response.received_at
+        assert response.provenance.evidence_ids == (provider.metadata.evidence.evidence_id,)
+    finally:
+        provider.close()
+
+
+def test_provider_rejects_invalid_content_length() -> None:
+    provider = _provider_with_response(headers={"content-length": "not-a-number"})
+    try:
+        with pytest.raises(ValueError, match="Content-Length inválido"):
+            provider.get_query_response(_query())
+    finally:
+        provider.close()
+
+
+def test_provider_rejects_content_length_over_limit() -> None:
+    provider = _provider_with_response(
+        headers={"content-length": str(B3BDIConsolidatedTradesProvider.MAX_RESPONSE_BYTES + 1)}
+    )
+    try:
+        with pytest.raises(ValueError, match="limite de tamanho"):
+            provider.get_query_response(_query())
+    finally:
+        provider.close()
+
+
+def test_provider_rejects_zip_with_more_than_ten_members() -> None:
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("trades.csv", CSV)
+        for index in range(10):
+            archive.writestr(f"metadata-{index}.txt", b"metadata")
+
+    with pytest.raises(ValueError, match="membros em excesso"):
+        B3BDIConsolidatedTradesProvider._decode_csv(buffer.getvalue())
+
+
+def test_provider_rejects_zip_with_excessive_expansion_ratio() -> None:
+    import io
+    import zipfile
+
+    repetitive_csv = CSV + b"\n" + (b"0" * (1024 * 1024))
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("trades.csv", repetitive_csv)
+
+    with pytest.raises(ValueError, match="razao de expansão|razão de expansão"):
+        B3BDIConsolidatedTradesProvider._decode_csv(buffer.getvalue())

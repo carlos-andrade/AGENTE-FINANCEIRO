@@ -133,9 +133,32 @@ class B3BDIProviderMetadata(BaseModel):
         return self
 
 
+class B3BDIQueryResponse(BaseModel):
+    """Resposta auditável de consulta, inclusive sem correspondência."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    trade: B3BDIConsolidatedTrade | None
+    payload_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    received_at: datetime
+    provenance: ProvenanceRecord
+
+    @field_validator("received_at")
+    @classmethod
+    def require_aware_received_at(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("received_at deve possuir fuso horário.")
+        return value.astimezone(UTC)
+
+
 class B3BDIProviderProtocol(Protocol):
     @property
     def metadata(self) -> B3BDIProviderMetadata: ...
+
+    def get_query_response(
+        self,
+        query: B3BDIQuery,
+    ) -> B3BDIQueryResponse: ...
 
     def get_consolidated_trade(
         self,
@@ -194,6 +217,7 @@ class B3BDIConsolidatedTradesProvider:
     """Consulta a BDI Table API sem persistir o payload multi-instrumento."""
 
     MAX_RESPONSE_BYTES = 25 * 1024 * 1024
+    MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
 
     def __init__(
         self,
@@ -240,73 +264,88 @@ class B3BDIConsolidatedTradesProvider:
             self._client.close()
             self._client = None
 
-    def get_consolidated_trade(
+    def get_query_response(
         self,
         query: B3BDIQuery,
-    ) -> B3BDIConsolidatedTrade | None:
+    ) -> B3BDIQueryResponse:
+        """Consulta a BDI com leitura limitada e proveniência da resposta."""
+
         payload = {
             "Name": BDI_TRADES_TABLE,
             "Date": query.trading_date.isoformat(),
             "FinalDate": query.trading_date.isoformat(),
         }
-
         owns_client = self._client is None
         client = self._client or httpx.Client(timeout=self._timeout_seconds)
+        body = bytearray()
 
         try:
-            response = client.post(
+            with client.stream(
+                "POST",
                 BDI_TABLE_API_URL,
                 json=payload,
                 headers={
-                    "Accept": (
-                        "text/csv,application/zip,"
-                        "application/octet-stream,*/*"
-                    ),
+                    "Accept": "text/csv,application/zip,application/octet-stream,*/*",
                     "User-Agent": "AGENTE-FINANCEIRO/1.0 (read-only research)",
                 },
-            )
+            ) as response:
+                response.raise_for_status()
+                content_length = response.headers.get("content-length")
+                if content_length is not None:
+                    try:
+                        declared_length = int(content_length)
+                    except ValueError as exc:
+                        raise ValueError("Content-Length inválido na resposta BDI.") from exc
+                    if declared_length < 0 or declared_length > self.MAX_RESPONSE_BYTES:
+                        raise ValueError("Resposta BDI excede o limite de tamanho configurado.")
 
-            response.raise_for_status()
-            raw = response.content
-
-            if len(raw) > self.MAX_RESPONSE_BYTES:
-                raise ValueError(
-                    "Resposta BDI excede o limite de tamanho configurado."
-                )
-
-            rows = self._decode_csv(raw)
-
+                for chunk in response.iter_bytes(chunk_size=1024 * 1024):
+                    if not chunk:
+                        continue
+                    if len(body) + len(chunk) > self.MAX_RESPONSE_BYTES:
+                        raise ValueError("Resposta BDI excede o limite de tamanho configurado.")
+                    body.extend(chunk)
         finally:
             if owns_client:
                 client.close()
 
+        raw = bytes(body)
+        received_at = datetime.now(UTC)
+        rows = self._decode_csv(raw)
+        payload_sha256 = hashlib.sha256(raw).hexdigest()
         matches = [
             row
             for row in rows
-            if self._header_value(
-                row,
-                "Ticker symbol",
-                "Ticker",
-                "Codigo",
-                "Código",
-            )
+            if self._header_value(row, "Ticker symbol", "Ticker", "Codigo", "Código")
             == query.ticker
             and self._header_value(row, "ISIN code", "ISIN") == query.isin
         ]
-
         if len(matches) > 1:
-            raise ValueError(
-                "BDI retornou mais de uma linha para o mesmo ticker/ISIN/data."
-            )
+            raise ValueError("BDI retornou mais de uma linha para o mesmo ticker/ISIN/data.")
 
-        if not matches:
-            return None
-
-        return self._build_record(
-            matches[0],
-            query=query,
-            payload_sha256=hashlib.sha256(raw).hexdigest(),
+        trade = (
+            self._build_record(matches[0], query=query, payload_sha256=payload_sha256)
+            if matches
+            else None
         )
+        provenance = self.create_provenance(
+            payload_sha256=payload_sha256,
+            received_at=received_at,
+        )
+        return B3BDIQueryResponse(
+            trade=trade,
+            payload_sha256=payload_sha256,
+            received_at=received_at,
+            provenance=provenance,
+        )
+
+    def get_consolidated_trade(
+        self,
+        query: B3BDIQuery,
+    ) -> B3BDIConsolidatedTrade | None:
+        """Mantém compatibilidade com consumidores da interface anterior."""
+
+        return self.get_query_response(query).trade
 
     @staticmethod
     def _decode_csv(raw: bytes) -> list[dict[str, str]]:
@@ -320,16 +359,32 @@ class B3BDIConsolidatedTradesProvider:
 
         if zipfile.is_zipfile(io.BytesIO(raw)):
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-                members = [
-                    name
-                    for name in archive.namelist()
-                    if name.lower().endswith(".csv")
-                ]
-
+                infos = archive.infolist()
+                if len(infos) > 10:
+                    raise ValueError("ZIP BDI contém membros em excesso.")
+                members = [info for info in infos if info.filename.lower().endswith(".csv")]
                 if len(members) != 1:
                     raise ValueError("ZIP BDI não contém exatamente um CSV.")
-
-                content = archive.read(members[0])
+                info = members[0]
+                if info.file_size > B3BDIConsolidatedTradesProvider.MAX_UNCOMPRESSED_BYTES:
+                    raise ValueError("CSV descompactado excede o limite configurado.")
+                if info.compress_size == 0 and info.file_size > 0:
+                    raise ValueError("ZIP BDI possui tamanho comprimido inválido.")
+                if info.compress_size and info.file_size / info.compress_size > 200:
+                    raise ValueError("ZIP BDI excede a razão de expansão permitida.")
+                extracted = bytearray()
+                with archive.open(info, "r") as member:
+                    while True:
+                        chunk = member.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        if (
+                            len(extracted) + len(chunk)
+                            > B3BDIConsolidatedTradesProvider.MAX_UNCOMPRESSED_BYTES
+                        ):
+                            raise ValueError("CSV descompactado excede o limite configurado.")
+                        extracted.extend(chunk)
+                content = bytes(extracted)
 
         try:
             text = content.decode("utf-8-sig")

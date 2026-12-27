@@ -6,6 +6,7 @@ from __future__ import annotations
 from datetime import date
 
 import httpx
+import pytest
 
 from agente_financeiro.agents.b3 import (
     B3_TASK_DERIVATIVES_SUMMARY,
@@ -180,8 +181,11 @@ def test_bdi_no_result_returns_partial_without_zero_values() -> None:
         assert "national_financial_volume" not in result.result
         assert result.warnings[0].code == "B3_BDI_NO_MATCH"
         assert len(result.evidence_ids) == 1
-        assert result.provenance_ids == ()
-        assert result.sources == ()
+        assert len(result.provenance_ids) == 1
+        assert len(result.sources) == 1
+        assert result.sources[0].quality == DataQuality.UNVERIFIED
+        assert result.sources[0].provenance_ids == result.provenance_ids
+        assert len(result.result["source_payload_sha256"]) == 64
 
     finally:
         provider.close()
@@ -309,3 +313,36 @@ def test_bdi_provider_failure_returns_failed_result() -> None:
 
     finally:
         provider.close()
+
+
+def test_bdi_rejects_response_over_streaming_limit() -> None:
+    """A leitura HTTP é interrompida ao ultrapassar o limite do corpo."""
+
+    oversized_payload = (
+        b"x" * (B3BDIConsolidatedTradesProvider.MAX_RESPONSE_BYTES + 1)
+    )
+    service, provider = build_service(oversized_payload)
+    try:
+        result = service.submit(build_request())
+        assert result.status == TaskStatus.FAILED
+        assert result.warnings[0].code == "B3_BDI_PROVIDER_FAILED"
+        assert result.warnings[0].details["error_type"] == "ValueError"
+    finally:
+        provider.close()
+
+
+def test_bdi_rejects_zip_with_excessive_uncompressed_size() -> None:
+    """O parser rejeita tamanho descompactado excessivo antes da extração."""
+
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(
+            "oversized.csv",
+            b"x" * (B3BDIConsolidatedTradesProvider.MAX_UNCOMPRESSED_BYTES + 1),
+        )
+
+    with pytest.raises(ValueError, match="descompactado excede"):
+        B3BDIConsolidatedTradesProvider._decode_csv(buffer.getvalue())
