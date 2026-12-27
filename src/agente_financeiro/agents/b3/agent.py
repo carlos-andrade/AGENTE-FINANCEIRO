@@ -322,6 +322,21 @@ class B3MarketAgent:
             )
 
         constraints = request.constraints
+
+        if constraints.max_data_age_seconds is not None:
+            return self._rejected_result(
+                request,
+                code="B3_AGE_CONSTRAINT_UNSUPPORTED",
+                message=(
+                    "A BDI não fornece timestamp de publicação "
+                    "suficiente para validar max_data_age_seconds."
+                ),
+                details={
+                    "constraint": "max_data_age_seconds",
+                    "available_granularity": "daily_date",
+                },
+            )
+
         upper_date = constraints.date_to
 
         if constraints.reference_date is not None:

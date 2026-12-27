@@ -4,20 +4,17 @@
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
-
 import httpx
-import pytest
 
 from agente_financeiro.agents.b3 import (
+    B3BDIConsolidatedTradesProvider,
     B3AgentExecutor,
     B3MarketAgent,
-    B3BDIConsolidatedTradesProvider,
     B3_TASK_DERIVATIVES_SUMMARY,
     FixtureOHLCVProvider,
 )
 from agente_financeiro.core.contracts import TaskConstraints, TaskRequest, TaskStatus
-from agente_financeiro.core.enums import DataKind, Domain, DataQuality
+from agente_financeiro.core.enums import DataKind, DataQuality, Domain
 from agente_financeiro.orchestrator.models import AgentDescriptor
 from agente_financeiro.orchestrator.registry import AgentRegistry
 from agente_financeiro.orchestrator.service import OrchestratorService
@@ -184,6 +181,31 @@ def test_bdi_no_result_returns_partial_without_zero_values() -> None:
         assert len(result.evidence_ids) == 1
         assert result.provenance_ids == ()
         assert result.sources == ()
+
+    finally:
+        provider.close()
+
+
+def test_bdi_max_data_age_is_rejected_without_publication_timestamp() -> None:
+    """Não simula idade dos dados sem timestamp de publicação disponível."""
+
+    service, provider = build_service(CSV_WITH_TRADE)
+
+    try:
+        request = build_request(
+            constraints=TaskConstraints(
+                max_data_age_seconds=60,
+                read_only=True,
+            )
+        )
+
+        result = service.submit(request)
+
+        assert result.status == TaskStatus.REJECTED
+        assert result.result is None
+        assert result.warnings[0].code == (
+            "B3_AGE_CONSTRAINT_UNSUPPORTED"
+        )
 
     finally:
         provider.close()

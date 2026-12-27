@@ -139,7 +139,7 @@ def test_b3_agent_executes_through_orchestrator() -> None:
     assert result.result["data_origin"] == (
         "agente-financeiro-test-fixture"
     )
-    assert result.result["market_data"] is False
+    assert result.result["is_synthetic"] is True
 
     assert len(result.sources) == 1
     assert len(result.evidence_ids) == 1

@@ -146,6 +146,14 @@ class B3BDIProviderProtocol(Protocol):
         query: B3BDIQuery,
     ) -> B3BDIConsolidatedTrade | None: ...
 
+    def create_provenance(
+        self,
+        *,
+        payload_sha256: str,
+        request_uri: str = BDI_TABLE_API_URL,
+        received_at: datetime | None = None,
+    ) -> ProvenanceRecord: ...
+
 
 def _clean(value: str | None) -> str | None:
     if value is None:
