@@ -1,15 +1,22 @@
 # CONTRATOS DO AGENTE DE MERCADO B3
 
-**Projeto:** AGENTE FINANCEIRO
-**Documento:** `docs/B3_AGENT_CONTRACTS.md`
-**Versão:** 0.3.0
-**Escopo:** V1.0 — somente leitura
-**Domínio:** `Domain.B3`
-**Identificador do agente:** `b3.market`
-**Estado:** Especificação técnica consolidada — proposta para implementação
+**Projeto:** AGENTE FINANCEIRO  
+**Documento:** `docs/B3_AGENT_CONTRACTS.md`  
+**Versão:** 0.4.0  
+**Escopo:** V1.0 — somente leitura  
+**Domínio:** `Domain.B3`  
+**Identificador do agente:** `b3.market`  
+**Estado:** Especificação técnica consolidada — proposta para implementação  
 **Universo-alvo:** Mercado completo da B3, com implementação progressiva.
 
 ---
+
+## Histórico de versões
+
+| Versão | Alteração |
+|---|---|
+| 0.3.0 | Especificação inicial consolidada do agente B3. |
+| 0.4.0 | Harmonização da política de fontes, jurisdição, aquisição e uso de dados; preservação dos contratos técnicos e do escopo de implementação progressiva. |
 
 ## 1. Objetivo
 
@@ -23,7 +30,9 @@ A implementação deverá respeitar:
 - A arquitetura modular existente.
 - O roteamento explícito do orquestrador.
 - A política institucional de dados.
-- As condições de acesso, uso, armazenamento e redistribuição das fontes.
+- A política transversal de jurisdição, aquisição e uso de dados.
+- A legislação aplicável às atividades concretas de acesso e uso.
+- Os requisitos de segurança, qualidade, evidência e proveniência.
 - A restrição de somente leitura da V1.0.
 
 Este documento especifica o comportamento esperado. Não declara que o agente, seus conectores ou suas funcionalidades já estejam implementados.
@@ -34,9 +43,9 @@ Este documento especifica o comportamento esperado. Não declara que o agente, s
 
 O universo-alvo aprovado para o Agente B3 é o **mercado completo da B3, com implementação progressiva**.
 
-Isso significa que a arquitetura deverá permitir a incorporação gradual das diferentes categorias de instrumentos e dados, sem exigir que todas sejam implementadas simultaneamente.
+A arquitetura deverá permitir a incorporação gradual das diferentes categorias de instrumentos e dados, sem exigir que todas sejam implementadas simultaneamente.
 
-A abrangência pretendida inclui, conforme disponibilidade e autorização:
+A abrangência pretendida inclui:
 
 1. Ações.
 2. BDRs.
@@ -53,7 +62,9 @@ A abrangência pretendida inclui, conforme disponibilidade e autorização:
 13. Informações cadastrais e especificações dos instrumentos.
 14. Dados de negociação e mercado associados às categorias suportadas.
 
-A relação é uma taxonomia de cobertura pretendida, não uma declaração de disponibilidade operacional.
+A disponibilidade de informação, a viabilidade técnica e a legitimidade jurídica das atividades concretas de aquisição e uso serão avaliadas por fonte e capacidade. A relação é uma taxonomia de cobertura pretendida, não uma declaração de disponibilidade operacional.
+
+Dados públicos e gratuitos são candidatos válidos à aquisição. A ausência de provedor comercial contratado, API formal, licença comercial identificada ou autorização individual expressa não constitui, isoladamente, motivo suficiente para rejeitar uma fonte ou bloquear uma implementação.
 
 ### 2.2 Implementação progressiva
 
@@ -62,8 +73,8 @@ Cada categoria deverá passar por uma etapa própria de habilitação.
 Uma categoria somente poderá ser anunciada como suportada quando possuir:
 
 - Fonte identificada.
-- Condições de acesso verificadas.
-- Licença e permissões avaliadas.
+- Mecanismo de acesso tecnicamente disponível e legitimamente utilizável para a atividade pretendida.
+- Avaliação da legislação aplicável e das condições específicas pertinentes.
 - Identificação de instrumentos definida.
 - Contrato de consulta validado.
 - Modelo de dados compatível.
@@ -72,7 +83,7 @@ Uma categoria somente poderá ser anunciada como suportada quando possuir:
 - Testes identificáveis e aprovados.
 - Registro explícito das capacidades no agente.
 
-A ausência de suporte a uma categoria não deverá ser mascarada por conversões artificiais, estimativas ou substituição silenciosa por outra categoria.
+A avaliação jurídica não substitui os requisitos técnicos. A ausência de suporte a uma categoria não deverá ser mascarada por conversões artificiais, estimativas ou substituição silenciosa por outra categoria.
 
 ### 2.3 Cobertura operacional
 
@@ -82,10 +93,10 @@ Estados conceituais:
 
 - `PLANNED`: prevista no universo-alvo.
 - `SPECIFIED`: requisitos e contratos documentados.
-- `SOURCE_PENDING`: fonte ainda não habilitada.
+- `SOURCE_PENDING`: fonte ou mecanismo de acesso ainda não habilitado.
 - `IMPLEMENTED`: implementação existente no código.
 - `TESTED`: testes correspondentes aprovados.
-- `AVAILABLE`: capacidade habilitada e autorizada para execução.
+- `AVAILABLE`: capacidade habilitada e disponível para execução, atendidos os requisitos técnicos, de segurança e legais pertinentes.
 - `SUSPENDED`: capacidade temporariamente indisponível.
 - `RETIRED`: capacidade descontinuada.
 
@@ -100,15 +111,16 @@ Uma capacidade só poderá ser considerada operacional quando os critérios de h
 3. Nenhuma movimentação financeira.
 4. Nenhuma operação em contas de corretoras ou exchanges.
 5. Nenhuma execução de transações em nome do usuário.
-6. Nenhuma coleta que viole controles técnicos ou contratuais das fontes.
+6. Nenhum acesso sem a autorização necessária, nem contorno de autenticação ou mecanismos de segurança.
 7. Nenhum dado inventado ou apresentado como observado sem evidência.
 8. Nenhuma substituição silenciosa de dados ausentes.
 9. Nenhuma confirmação arbitrária de identidade.
 10. Nenhuma perda de proveniência durante transformações.
 11. Nenhuma seleção automática de outro agente pelo orquestrador.
 12. Nenhuma capacidade declarada como disponível sem implementação e validação.
+13. Nenhuma proibição ou permissão absoluta inferida apenas de aviso genérico, ausência de licença comercial ou natureza pública do dado.
 
-A complexidade da implementação não substitui evidência de funcionamento.
+A complexidade da implementação não substitui evidência de funcionamento. A conformidade deverá ser avaliada conforme a legislação aplicável e a atividade concreta, sem presunções automáticas de proibição ou autorização irrestrita.
 
 ## 4. Integração com a arquitetura existente
 
@@ -142,7 +154,7 @@ O agente não deverá incorporar diretamente responsabilidades pertencentes ao C
 
 O agente B3 será responsável por interpretar a solicitação, coordenar as operações necessárias, aplicar validações específicas do domínio e produzir o resultado.
 
-Os adaptadores serão responsáveis pela comunicação com fontes externas autorizadas.
+Os adaptadores serão responsáveis pela comunicação com fontes e mecanismos de acesso tecnicamente disponíveis e legitimamente utilizáveis para a atividade pretendida, observada a legislação aplicável e as condições específicas pertinentes.
 
 O Core será responsável pelos contratos e componentes compartilhados.
 
@@ -152,7 +164,7 @@ A implementação não deverá duplicar mecanismos já existentes.
 
 ## 5. Contratos compartilhados do Core
 
-A implementação deverá reutilizar os seguintes componentes existentes.
+A implementação deverá reutilizar os componentes existentes. Esta especificação não cria nem altera os contratos do Core.
 
 ### 5.1 Solicitação: `TaskRequest`
 
@@ -278,7 +290,9 @@ Campos relevantes:
 
 A fonte B3 deverá ser registrada com classificação compatível com `SourceTier.OFFICIAL`.
 
-A identificação da fonte não significa que qualquer endpoint, produto ou conjunto de dados esteja autorizado para uso.
+A identificação de uma fonte não comprova, por si só, que toda operação sobre qualquer dado dessa fonte seja permitida. Da mesma forma, a ausência de licença comercial ou de termo específico identificado não cria, isoladamente, proibição automática.
+
+`SourceReference` é um registro de identidade e classificação da fonte. Não deverá ser transformado em mecanismo genérico de bloqueio jurídico. Condições específicas, quando existentes e relevantes, deverão ser avaliadas conforme sua natureza, validade, alcance e compatibilidade com a legislação aplicável.
 
 ### 6.2 `EvidenceRecord`
 
@@ -425,7 +439,7 @@ O mecanismo existente:
 
 1. Receber o identificador solicitado.
 2. Identificar seu tipo e entidade de referência.
-3. Consultar fontes autorizadas para obter candidatos.
+3. Consultar fontes e mecanismos legitimamente acessíveis para a atividade pretendida, observada a legislação aplicável.
 4. Registrar as evidências relacionadas.
 5. Construir os candidatos conforme o contrato existente.
 6. Informar se a busca foi completa.
@@ -654,7 +668,7 @@ A estrutura lógica proposta contém:
 | `period` | Intervalo temporal |
 | `frequency` | Frequência desejada |
 | `adjustment_policy` | Política de ajuste |
-| `source_preference` | Preferência de fonte autorizada |
+| `source_preference` | Preferência de fonte, quando aplicável |
 | `include_metadata` | Inclusão de metadados |
 
 Esta estrutura é conceitual. Não constitui uma classe implementada.
@@ -670,7 +684,8 @@ O contrato específico deverá:
 - Validar frequência.
 - Respeitar as restrições do `TaskConstraints`.
 - Rejeitar parâmetros incompatíveis com a capacidade anunciada.
-- Impedir acesso a fontes não autorizadas.
+- Não presumir que a ausência de API ou licença comercial impeça a consulta.
+- Não permitir acesso sem a autorização necessária nem contorno de mecanismos de segurança.
 
 Parâmetros não reconhecidos não poderão ser ignorados silenciosamente.
 
@@ -812,7 +827,7 @@ Não preencher lacunas automaticamente.
 
 ### 15.4 Livro de ofertas
 
-Quando houver fonte autorizada, preservar:
+Quando a fonte disponibilizar dados de livro de ofertas, preservar:
 
 - Lado da oferta.
 - Preço.
@@ -903,50 +918,111 @@ A transformação deverá ser reproduzível e rastreável.
 
 Esses valores são parte da especificação do domínio, não enumeração já existente no Core.
 
-## 17. Hierarquia de fontes e conformidade
+## 17. Fontes, jurisdição e uso de dados
 
-### 17.1 Hierarquia
+### 17.1 Hierarquia de fontes
 
-A política geral de dados estabelece:
+A seleção de fontes deverá considerar pertinência, origem, confiabilidade, granularidade, metodologia, disponibilidade e adequação à atividade pretendida.
 
-1. Fontes oficiais.
-2. Provedores licenciados.
-3. Fontes públicas secundárias para contexto e conferência.
+Ordem de preferência:
+
+1. Fontes oficiais e institucionais.
+2. Fontes públicas primárias e secundárias pertinentes.
+3. Provedores comerciais ou especializados.
+4. Outras fontes cuja origem e metodologia possam ser avaliadas.
 
 Para o domínio B3, a fonte institucional de referência é a própria B3.
 
 Portal institucional: https://www.b3.com.br/
 
-### 17.2 Verificação de acesso
+Provedores licenciados são opções relevantes, mas não constituem requisito universal quando houver fonte pública adequada e legitimamente acessível. Não haverá exclusividade automática de fornecedor.
 
-Antes de implementar cada conector, deverá ser avaliado:
+### 17.2 Jurisdição e atividade concreta
 
-- Disponibilidade.
-- Autorização de acesso.
-- Licença.
-- Limites de consulta.
-- Atribuição.
-- Redistribuição.
-- Retenção.
-- Autenticação.
-- Condições comerciais.
-- Requisitos técnicos.
+A avaliação deverá identificar, quando pertinente e disponível:
 
-A existência de informação pública não implica autorização irrestrita para coleta automatizada, armazenamento ou redistribuição.
+- País e jurisdição da entidade que publica a informação.
+- Natureza da entidade e da informação.
+- Legislação aplicável à publicação e à atividade pretendida.
+- Local e contexto da coleta, processamento e armazenamento.
+- Finalidade do uso.
+- Operação concreta pretendida.
+- Direitos de terceiros e condições específicas que possam incidir.
 
-Nenhum controle técnico ou contratual poderá ser contornado.
+A legislação da jurisdição da fonte é referência obrigatória, mas não será presumida como a única legislação potencialmente aplicável a todas as atividades do sistema.
 
-### 17.3 Fontes alternativas
+As atividades deverão ser avaliadas separadamente:
 
-Provedores licenciados poderão complementar a fonte oficial quando:
+1. Consulta manual ou automatizada.
+2. Coleta e cópia.
+3. Armazenamento e retenção.
+4. Normalização e transformação.
+5. Cálculo e análise interna.
+6. Exibição de resultados.
+7. Compartilhamento.
+8. Redistribuição de dados ou bases.
+9. Utilização em relatórios ou modelos.
+
+Uma conclusão aplicável a uma dessas atividades não deverá ser automaticamente estendida às demais.
+
+### 17.3 Dados públicos, avisos e condições específicas
+
+Dados disponibilizados publicamente e sem cobrança são candidatos válidos à aquisição. A ausência de provedor comercial contratado, API formal, licença comercial identificada ou autorização individual expressa não constitui, isoladamente, motivo suficiente para rejeitar uma fonte ou bloquear uma implementação.
+
+A publicação obrigatória de informações por uma entidade e a possibilidade de reutilização dessas informações são questões distintas. A natureza pública e gratuita do dado não implica autorização irrestrita; também não implica proibição de consulta, coleta ou uso.
+
+Avisos genéricos, disclaimers, mensagens de rodapé ou declarações unilaterais são elementos informativos. Não constituem, isoladamente, prova conclusiva de proibição legal e não deverão produzir bloqueio automático no código.
+
+Termos de uso, contratos, licenças, limites e condições específicas, quando existentes, deverão ser avaliados conforme sua natureza, validade, alcance e compatibilidade com a legislação aplicável. Não presumir que todo aviso seja contrato válido; tampouco presumir que a natureza pública do dado invalide qualquer condição juridicamente aplicável.
+
+A ausência de licença comercial identificada ou de documentação completa não equivale automaticamente a ilegalidade. Quando existir dúvida material e concreta sobre uma atividade, registrar a incerteza e limitar a conclusão ao ponto não esclarecido, sem converter uma dúvida genérica em proibição de todo o acesso ou processamento.
+
+### 17.4 Acesso legítimo e segurança técnica
+
+A política não autoriza:
+
+- Acessar contas, áreas ou recursos sem a autorização necessária.
+- Contornar autenticação ou mecanismos de segurança.
+- Explorar vulnerabilidades.
+- Utilizar credenciais de terceiros sem autorização.
+- Ocultar identidade para superar controles de segurança.
+- Provocar carga abusiva, indisponibilidade ou degradação de serviços.
+- Violar restrições legais aplicáveis.
+
+A inexistência de API não significa, por si só, que a informação não possa ser consultada ou coletada por outro mecanismo tecnicamente disponível e juridicamente legítimo.
+
+Limites técnicos deverão ser avaliados em seu contexto. Não transformar automaticamente qualquer limite operacional ou mensagem de erro em proibição jurídica geral; não contornar controles de segurança ou restrições legais concretas.
+
+### 17.5 Fontes alternativas
+
+Fontes alternativas poderão complementar a fonte oficial quando:
 
 - A fonte estiver identificada.
-- A licença estiver verificada.
+- A origem e a metodologia puderem ser avaliadas.
 - A proveniência for preservada.
 - As diferenças metodológicas forem documentadas.
-- Os dados não forem apresentados como dados oficiais da B3.
+- Os dados não forem apresentados como dados oficiais da B3 sem fundamento.
+- A atividade concreta de aquisição e uso for compatível com a legislação aplicável.
+
+A existência ou não de licença comercial não deverá ser utilizada como único critério de seleção.
 
 Fontes secundárias não deverão substituir silenciosamente uma fonte institucional.
+
+### 17.6 Registro de avaliação
+
+Quando pertinente e disponível, registrar:
+
+- Jurisdição considerada.
+- Fonte e URL de origem.
+- Data e hora da consulta ou avaliação.
+- Finalidade e operação pretendida.
+- Condições específicas identificadas.
+- Fundamento ou referência normativa considerada.
+- Resultado e limitações da avaliação.
+
+A ausência de um desses metadados não deverá, isoladamente, bloquear uma atividade, salvo quando a informação for indispensável para determinar a legitimidade, segurança ou semântica daquela atividade.
+
+O agente não deverá produzir parecer jurídico automatizado nem declarar legalidade universal. Deverá preservar fatos, referências, incertezas e escopo da avaliação.
 
 ## 18. Qualidade e validação
 
@@ -1017,15 +1093,26 @@ Divergências deverão produzir advertências e evidências.
 - Estimativas deverão ser identificadas.
 - Imputações não poderão ser introduzidas silenciosamente.
 
+### 18.7 Separação entre conformidade, qualidade e proveniência
+
+A conformidade jurídica, a qualidade dos dados e a proveniência são dimensões independentes.
+
+- **Conformidade:** avalia a legitimidade da atividade concreta de acesso e uso.
+- **Qualidade:** avalia integridade, consistência, completude, precisão e adequação dos dados.
+- **Proveniência:** registra origem, publicação, coleta, transformações e cadeia de evidências.
+
+Uma fonte pública não é automaticamente confiável. Uma fonte confiável não é automaticamente adequada a toda finalidade. Uma avaliação jurídica favorável não comprova qualidade. Uma validação estrutural não comprova legitimidade jurídica.
+
+Nenhuma dessas dimensões deverá ser utilizada como substituta das demais.
+
 ## 19. Advertências do domínio B3
 
 Os códigos abaixo são propostas de nomenclatura.
 
-| Código | Significado |
+| Código | Significado e uso |
 |---|---|
 | `B3_SOURCE_UNAVAILABLE` | Fonte indisponível |
-| `B3_SOURCE_UNAUTHORIZED` | Acesso não autorizado |
-| `B3_LICENSE_UNVERIFIED` | Licença não verificada |
+| `B3_SOURCE_UNAUTHORIZED` | Usar somente quando houver fundamento concreto para concluir que o acesso necessário não está autorizado |
 | `B3_DATA_DELAYED` | Dado atrasado |
 | `B3_DATA_INCOMPLETE` | Dado incompleto |
 | `B3_DATA_SUSPECT` | Dado suspeito |
@@ -1041,6 +1128,9 @@ Os códigos abaixo são propostas de nomenclatura.
 | `B3_TEMPORAL_INCONSISTENCY` | Inconsistência temporal |
 | `B3_SEARCH_INCOMPLETE` | Busca incompleta |
 | `B3_SPECIFICATION_UNAVAILABLE` | Especificação indisponível |
+| `B3_DATA_USE_ASSESSMENT_PENDING` | Avaliação de atividade específica ainda não concluída, quando material para aquela atividade |
+
+`B3_LICENSE_UNVERIFIED` deixa de ser advertência genérica obrigatória. Se futuramente for utilizado, deverá descrever estritamente a ausência de informação sobre licença quando essa informação for material para a atividade avaliada. Não equivale a uma conclusão de ilegalidade e não deverá, isoladamente, bloquear operações não dependentes daquela condição.
 
 As advertências deverão ser construídas com `ContractWarning`.
 
@@ -1068,7 +1158,7 @@ A solicitação não foi aceita por incompatibilidade contratual, restrição de
 
 Falhas e rejeições não deverão ser mascaradas como resultados parciais.
 
-A escolha do estado deverá obedecer às regras de consistência do Core.
+A escolha do estado deverá obedecer às regras de consistência do Core. Uma restrição de acesso ou uso deverá estar associada a fundamento concreto, atividade afetada e escopo da restrição; aviso genérico ou licença comercial não identificada, isoladamente, não justificam rejeição automática.
 
 ## 21. Integração com o orquestrador
 
@@ -1117,13 +1207,17 @@ Requisitos obrigatórios:
 - Nenhum armazenamento de credenciais em código-fonte.
 - Segredos somente em mecanismos seguros de configuração.
 - Nenhuma credencial em logs.
-- Respeito aos limites das fontes.
-- Respeito às licenças.
+- Avaliação contextual de limites técnicos e condições específicas aplicáveis.
 - Validação de parâmetros antes de consultas externas.
 - Tratamento seguro das respostas.
 - Registro de falhas sem exposição de dados sensíveis.
+- Preservação da integridade e rastreabilidade dos dados.
 
-O agente não deverá implementar mecanismos para contornar autenticação, bloqueios, limites ou controles institucionais.
+O agente não deverá implementar mecanismos para contornar autenticação, autorização necessária, mecanismos de segurança ou restrições legais concretas.
+
+A ausência de API formal, licença comercial identificada ou aviso específico não constitui, isoladamente, proibição automática de consulta a dados públicos. Condições contratuais e avisos deverão ser avaliados conforme sua natureza, validade, alcance e compatibilidade com a legislação aplicável.
+
+A política não autoriza exploração de vulnerabilidades, acesso a áreas restritas sem autorização, uso indevido de credenciais ou comportamento que provoque abuso de infraestrutura.
 
 ## 23. Testes exigidos
 
@@ -1204,7 +1298,20 @@ Não exigir implementação de categorias ainda não habilitadas.
 - Proveniência incompleta.
 - Transformação reproduzível.
 
-### 23.7 Orquestrador
+### 23.7 Fontes, acesso e uso de dados
+
+- Fonte pública sem provedor comercial contratado não deverá ser rejeitada somente por esse motivo.
+- Ausência de API formal não deverá ser interpretada automaticamente como proibição.
+- Ausência de licença comercial identificada não deverá produzir bloqueio automático.
+- Aviso genérico não deverá produzir bloqueio automático.
+- Condição específica material deverá ser registrada e avaliada conforme a atividade.
+- Restrição concreta deverá identificar fundamento, atividade afetada e escopo.
+- Acesso sem autorização necessária deverá ser rejeitado.
+- Tentativa de contornar autenticação ou mecanismo de segurança deverá ser impedida.
+- Consulta, coleta, armazenamento, processamento, exibição e redistribuição deverão ser tratados como atividades distintas.
+- Conformidade não deverá ser confundida com qualidade ou proveniência.
+
+### 23.8 Orquestrador
 
 - Agente registrado.
 - Agente desabilitado.
@@ -1233,9 +1340,12 @@ A Fase documental será considerada concluída quando:
 12. Os requisitos de qualidade estiverem definidos.
 13. As exigências de evidência e proveniência estiverem definidas.
 14. Os requisitos de segurança estiverem definidos.
-15. Os critérios de teste estiverem documentados.
-16. Propostas e decisões estiverem claramente separadas.
-17. Nenhuma funcionalidade futura estiver apresentada como implementada.
+15. A política de jurisdição e uso de dados estiver referenciada.
+16. Os critérios de teste estiverem documentados.
+17. Propostas e decisões estiverem claramente separadas.
+18. Nenhuma funcionalidade futura estiver apresentada como implementada.
+19. Avisos genéricos e ausência de licença comercial não forem tratados como bloqueios automáticos.
+20. Restrições concretas de segurança e legais permanecerem preservadas.
 
 A conclusão documental não significa que o agente esteja implementado.
 
@@ -1253,6 +1363,7 @@ Objetivos:
 - Definir taxonomia.
 - Registrar lacunas.
 - Definir critérios de aceitação.
+- Harmonizar as políticas de dados, jurisdição e uso.
 
 Resultado esperado: documentação tecnicamente consistente.
 
@@ -1273,7 +1384,8 @@ A fase não deverá anunciar conectores inexistentes.
 
 Objetivos:
 
-- Selecionar fonte autorizada.
+- Selecionar fonte e mecanismo de acesso tecnicamente adequados e legitimamente utilizáveis para a atividade pretendida.
+- Avaliar a legislação aplicável e as condições específicas pertinentes.
 - Implementar adaptador de consulta.
 - Registrar fonte.
 - Obter candidatos de instrumentos.
@@ -1281,7 +1393,7 @@ Objetivos:
 - Integrar resolução de identidade.
 - Testar ambiguidades e conflitos.
 
-A escolha de fonte dependerá de verificação de acesso e licença.
+A avaliação deverá considerar a atividade concreta. Não exigir licença comercial ou provedor pago como condição universal para fontes públicas.
 
 ### Fase 3 — Primeiras consultas de mercado
 
@@ -1294,7 +1406,7 @@ Objetivos:
 - Produzir `DataReference`.
 - Retornar `TaskResult` rastreável.
 
-A ordem das categorias será definida por dependências técnicas, disponibilidade de dados e autorização.
+A ordem das categorias será definida por dependências técnicas, disponibilidade de dados, qualidade e viabilidade jurídica das atividades concretas.
 
 ### Fase 4 — Expansão da cobertura
 
@@ -1316,7 +1428,7 @@ Objetivos:
 - Avaliar qualidade e confiabilidade.
 - Revisar desempenho.
 - Validar rastreabilidade.
-- Verificar conformidade.
+- Avaliar as atividades de aquisição e uso conforme a legislação aplicável.
 - Consolidar documentação.
 - Avaliar cobertura real.
 
@@ -1330,9 +1442,10 @@ A conclusão desta fase dependerá de evidências técnicas e testes.
 | Implementação progressiva | Definida |
 | Contratos compartilhados | Identificados |
 | Compatibilidade conceitual | Auditada documentalmente |
+| Política de jurisdição e uso de dados | Documentada em política transversal; incorporação técnica pendente |
 | Contrato Pydantic específico | Pendente |
 | Primeiro conjunto de fontes | Pendente |
-| Verificação de licenças | Pendente |
+| Avaliação da legislação e das condições aplicáveis às atividades concretas | Pendente por fonte e atividade |
 | Adaptadores B3 | Pendentes |
 | Persistência de dados | Pendente |
 | Estratégia de armazenamento bruto | Pendente |
@@ -1353,21 +1466,34 @@ Toda alteração deverá:
 - Ser compatível com os contratos centrais.
 - Ser acompanhada de testes quando afetar comportamento implementado.
 - Ser avaliada quanto ao impacto em outros agentes e no orquestrador.
+- Manter coerência com as políticas transversais de dados e jurisdição.
 
 Alterações no Core deverão ser propostas separadamente quando não forem estritamente necessárias à especificação documental.
 
-## 28. Estado final do documento
+## 28. Políticas relacionadas
 
-**Documento:** `docs/B3_AGENT_CONTRACTS.md`
-**Versão:** 0.3.0
-**Estado:** Especificação técnica consolidada, proposta para implementação.
-**Universo-alvo:** Mercado completo da B3.
-**Estratégia:** Implementação progressiva.
-**Domínio:** `Domain.B3`.
-**Identificador do agente:** `b3.market`.
-**Implementação do agente:** Pendente.
-**Conectores B3:** Pendentes.
-**Testes específicos do agente:** Pendentes.
+Esta especificação deverá ser lida em conjunto com:
+
+- `docs/DATA_POLICY.md` — política geral de dados.
+- `docs/SOURCE_JURISDICTION_AND_DATA_USE_POLICY.md` — política transversal de jurisdição, aquisição e uso de dados.
+- `docs/ARCHITECTURE.md` — arquitetura do produto.
+- `docs/AGENT_CONTRACTS.md` — contratos compartilhados dos agentes.
+- `docs/ORCHESTRATOR_SPEC.md` — especificação do orquestrador.
+
+Em matéria de aquisição e uso de dados, esta especificação de domínio complementa as políticas transversais. Se houver divergência, deverá prevalecer a interpretação que preserve a legislação aplicável, a segurança e a avaliação da atividade concreta, sem criar bloqueios genéricos baseados apenas em avisos superficiais ou ausência de licença comercial.
+
+## 29. Estado final do documento
+
+**Documento:** `docs/B3_AGENT_CONTRACTS.md`  
+**Versão:** 0.4.0  
+**Estado:** Especificação técnica consolidada, proposta para implementação.  
+**Universo-alvo:** Mercado completo da B3.  
+**Estratégia:** Implementação progressiva.  
+**Domínio:** `Domain.B3`.  
+**Identificador do agente:** `b3.market`.  
+**Implementação do agente:** Pendente.  
+**Conectores B3:** Pendentes.  
+**Testes específicos do agente:** Pendentes.  
 **Cobertura operacional:** Pendente de implementação e validação por categoria.
 
 A especificação define a estrutura e os critérios de evolução do agente. Não declara funcionalidades inexistentes como implementadas e não autoriza operações financeiras.
