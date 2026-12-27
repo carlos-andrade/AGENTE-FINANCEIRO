@@ -12,13 +12,13 @@ from agente_financeiro.agents.b3.bdi import (
 )
 
 CSV = (
-    "Ticker symbol;ISIN code;Segment;Opening price;Minimum price;Maximum price;"
-    "Trade average price;Last price;Adjusted quote;Trade quantity;"
-    "Financial instrument quantity;National financial volume\n"
-    "WINZ26;BRBMEFWIN3R6;FINANCIAL;164650;164510;168300;166439;167725;"
-    "167885;6,733,975;22,527,084;749878141772\n"
-    "PETR4;BRPETRACNPR6;CASH;3000;2900;3100;3050;3075;3075;100;200;610000\n"
-).encode()
+    b"Ticker symbol;ISIN code;Segment;Opening price;Minimum price;Maximum price;"
+    b"Trade average price;Last price;Adjusted quote;Trade quantity;"
+    b"Financial instrument quantity;National financial volume\n"
+    b"WINZ26;BRBMEFWIN3R6;FINANCIAL;164650;164510;168300;166439;167725;"
+    b"167885;6,733,975;22,527,084;749878141772\n"
+    b"PETR4;BRPETRACNPR6;CASH;3000;2900;3100;3050;3075;3075;100;200;610000\n"
+)
 
 
 def make_provider(payload: bytes = CSV) -> B3BDIConsolidatedTradesProvider:
@@ -90,9 +90,9 @@ def test_provider_rejects_wrong_csv_schema() -> None:
 
 def test_provider_rejects_duplicate_exact_matches() -> None:
     duplicate = CSV + (
-        "WINZ26;BRBMEFWIN3R6;FINANCIAL;164650;164510;168300;166439;"
-        "167725;167885;6,733,975;22,527,084;749878141772\n"
-    ).encode()
+        b"WINZ26;BRBMEFWIN3R6;FINANCIAL;164650;164510;168300;166439;"
+        b"167725;167885;6,733,975;22,527,084;749878141772\n"
+    )
     provider = make_provider(duplicate)
     with pytest.raises(ValueError, match="mais de uma linha"):
         provider.get_consolidated_trade(

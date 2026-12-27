@@ -11,13 +11,14 @@ import csv
 import hashlib
 import io
 import zipfile
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Protocol
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from agente_financeiro.core.enums import SourceTier
 from agente_financeiro.core.evidence import (
     EvidenceRecord,
     EvidenceType,
@@ -25,7 +26,6 @@ from agente_financeiro.core.evidence import (
     ProvenanceRecord,
     SourceReference,
 )
-from agente_financeiro.core.enums import SourceTier
 
 BDI_TABLE_API_URL = "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us"
 BDI_TRADES_TABLE = "ConsolidatedTradesDerivatives"
@@ -34,13 +34,11 @@ BDI_TRADES_TABLE = "ConsolidatedTradesDerivatives"
 class B3BDIQuery(BaseModel):
     """Identifica uma consulta diária inequívoca na BDI."""
 
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
     trading_date: date
     ticker: str = Field(min_length=4, max_length=16, pattern=r"^[A-Z0-9]+$")
-    isin: str = Field(min_length=12, max_length=12,
-                      pattern=r"^[A-Z]{2}[A-Z0-9]{10}$")
+    isin: str = Field(min_length=12, max_length=12, pattern=r"^[A-Z]{2}[A-Z0-9]{10}$")
 
     @field_validator("ticker", "isin")
     @classmethod
@@ -51,8 +49,7 @@ class B3BDIQuery(BaseModel):
 class B3BDIConsolidatedTrade(BaseModel):
     """Registro consolidado EOD, sem reinterpretá-lo como OHLCV ou tape."""
 
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
     trading_date: date
     ticker: str
@@ -136,8 +133,7 @@ class B3BDIProviderProtocol(Protocol):
     @property
     def metadata(self) -> B3BDIProviderMetadata: ...
 
-    def get_consolidated_trade(
-        self, query: B3BDIQuery) -> B3BDIConsolidatedTrade | None: ...
+    def get_consolidated_trade(self, query: B3BDIQuery) -> B3BDIConsolidatedTrade | None: ...
 
 
 def _clean(value: str | None) -> str | None:
@@ -206,8 +202,7 @@ class B3BDIConsolidatedTradesProvider:
             reference_uri=BDI_TABLE_API_URL,
             description="Resposta consultada em tempo de execução; hash registrado por observação.",
         )
-        self._metadata = B3BDIProviderMetadata(
-            source=source, evidence=evidence)
+        self._metadata = B3BDIProviderMetadata(source=source, evidence=evidence)
 
     @property
     def metadata(self) -> B3BDIProviderMetadata:
@@ -238,21 +233,22 @@ class B3BDIConsolidatedTradesProvider:
             response.raise_for_status()
             raw = response.content
             if len(raw) > self.MAX_RESPONSE_BYTES:
-                raise ValueError(
-                    "Resposta BDI excede o limite de tamanho configurado.")
+                raise ValueError("Resposta BDI excede o limite de tamanho configurado.")
             rows = self._decode_csv(raw)
         finally:
             if owns_client:
                 client.close()
 
         matches = [
-            row for row in rows
-            if self._header_value(row, "Ticker symbol", "Ticker", "Codigo", "Código") == query.ticker
+            row
+            for row in rows
+            if self._header_value(
+                row, "Ticker symbol", "Ticker", "Codigo", "Código"
+            ) == query.ticker
             and self._header_value(row, "ISIN code", "ISIN") == query.isin
         ]
         if len(matches) > 1:
-            raise ValueError(
-                "BDI retornou mais de uma linha para o mesmo ticker/ISIN/data.")
+            raise ValueError("BDI retornou mais de uma linha para o mesmo ticker/ISIN/data.")
         if not matches:
             return None
 
@@ -271,8 +267,7 @@ class B3BDIConsolidatedTradesProvider:
         content = raw
         if zipfile.is_zipfile(io.BytesIO(raw)):
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-                members = [name for name in archive.namelist(
-                ) if name.lower().endswith(".csv")]
+                members = [name for name in archive.namelist() if name.lower().endswith(".csv")]
                 if len(members) != 1:
                     raise ValueError("ZIP BDI não contém exatamente um CSV.")
                 content = archive.read(members[0])
@@ -291,12 +286,10 @@ class B3BDIConsolidatedTradesProvider:
         if not reader.fieldnames or not (
             "Ticker symbol" in reader.fieldnames and "ISIN code" in reader.fieldnames
         ):
-            raise ValueError(
-                "Schema CSV BDI incompatível: colunas de ticker/ISIN ausentes.")
+            raise ValueError("Schema CSV BDI incompatível: colunas de ticker/ISIN ausentes.")
         rows = [dict(row) for row in reader]
         if not rows:
-            raise ValueError(
-                "CSV BDI sem linhas; ausência de linhas não prova ausência de negociação.")
+            raise ValueError("CSV BDI sem linhas; ausência de linhas não prova ausência de negociação.")
         return rows
 
     @staticmethod
@@ -335,8 +328,7 @@ class B3BDIConsolidatedTradesProvider:
             "last_buy_order": "Last buy order",
             "last_sell_order": "Last sell order",
         }
-        values = {field: _decimal(row.get(column))
-                  for field, column in numeric_fields.items()}
+        values = {field: _decimal(row.get(column)) for field, column in numeric_fields.items()}
         return B3BDIConsolidatedTrade(
             trading_date=query.trading_date,
             ticker=query.ticker,
@@ -352,20 +344,16 @@ class B3BDIConsolidatedTradesProvider:
             previous_adjusted_quote_tax_raw=raw("Previous adjusted quote tax"),
             reference_price_raw=raw("Reference price"),
             variation_raw=raw("Variation"),
-            settlement_value_per_contract_raw=raw(
-                "Settlement value per contract (R$)"),
+            settlement_value_per_contract_raw=raw("Settlement value per contract (R$)"),
             last_buy_order_raw=raw("Last buy order"),
             last_sell_order_raw=raw("Last sell order"),
             trade_quantity_raw=raw("Trade quantity"),
-            financial_instrument_quantity_raw=raw(
-                "Financial instrument quantity"),
+            financial_instrument_quantity_raw=raw("Financial instrument quantity"),
             national_financial_volume_raw=raw("National financial volume"),
             **values,
             trade_quantity=_integer(row.get("Trade quantity")),
-            financial_instrument_quantity=_integer(
-                row.get("Financial instrument quantity")),
-            national_financial_volume=_decimal(
-                row.get("National financial volume")),
+            financial_instrument_quantity=_integer(row.get("Financial instrument quantity")),
+            national_financial_volume=_decimal(row.get("National financial volume")),
             source_payload_sha256=payload_sha256,
         )
 
@@ -377,7 +365,7 @@ class B3BDIConsolidatedTradesProvider:
         received_at: datetime | None = None,
     ) -> ProvenanceRecord:
         """Cria proveniência da consulta; não persiste o payload bruto."""
-        timestamp = received_at or datetime.now(timezone.utc)
+        timestamp = received_at or datetime.now(UTC)
         return ProvenanceRecord(
             source_id=self._metadata.source.source_id,
             evidence_ids=(self._metadata.evidence.evidence_id,),
