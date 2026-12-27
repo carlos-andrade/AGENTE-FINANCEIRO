@@ -1,10 +1,15 @@
 
-"""Agente de validação de dados de mercado B3."""
+"""Agente de consulta e validação de dados de mercado B3."""
 
 from datetime import UTC, datetime, time
 
 from pydantic import ValidationError
 
+from agente_financeiro.agents.b3.bdi import (
+    B3BDIProviderMetadata,
+    B3BDIProviderProtocol,
+    B3BDIQuery,
+)
 from agente_financeiro.agents.b3.models import (
     B3MarketQuery,
     B3OHLCVBar,
@@ -29,24 +34,40 @@ from agente_financeiro.core.evidence import IngestionMethod, ProvenanceRecord
 
 B3_AGENT_ID = "b3.market"
 B3_TASK_VALIDATE = "b3.market.validate"
+B3_TASK_DERIVATIVES_SUMMARY = "b3.market.derivatives_summary"
 
 
 class B3MarketAgent:
-    """Executa consultas e validações de dados OHLCV."""
+    """Executa consultas B3 OHLCV e resumos consolidados de derivativos."""
 
-    def __init__(self, provider: B3OHLCVProvider) -> None:
+    def __init__(
+        self,
+        provider: B3OHLCVProvider,
+        bdi_provider: B3BDIProviderProtocol | None = None,
+    ) -> None:
         self._provider = provider
         metadata = provider.metadata
 
         if not isinstance(metadata, B3ProviderMetadata):
             raise TypeError(
-                "O provider deve fornecer B3ProviderMetadata."
-            )
+                "O provider OHLCV deve fornecer B3ProviderMetadata.")
 
         self._metadata = metadata
+        self._bdi_provider = bdi_provider
+        self._bdi_metadata: B3BDIProviderMetadata | None = None
+
+        if bdi_provider is not None:
+            bdi_metadata = bdi_provider.metadata
+
+            if not isinstance(bdi_metadata, B3BDIProviderMetadata):
+                raise TypeError(
+                    "O provider BDI deve fornecer B3BDIProviderMetadata."
+                )
+
+            self._bdi_metadata = bdi_metadata
 
     def execute(self, request: TaskRequest) -> TaskResult:
-        """Executa a validação de uma consulta OHLCV."""
+        """Despacha somente tarefas explicitamente suportadas."""
 
         if request.agent_id != B3_AGENT_ID:
             raise ValueError("agent_id incompatível com B3MarketAgent.")
@@ -54,8 +75,16 @@ class B3MarketAgent:
         if request.domain != Domain.B3:
             raise ValueError("Domínio incompatível com B3MarketAgent.")
 
-        if request.task_type != B3_TASK_VALIDATE:
-            raise ValueError("Tipo de tarefa não suportado.")
+        if request.task_type == B3_TASK_VALIDATE:
+            return self._execute_ohlcv(request)
+
+        if request.task_type == B3_TASK_DERIVATIVES_SUMMARY:
+            return self._execute_derivatives_summary(request)
+
+        raise ValueError("Tipo de tarefa não suportado.")
+
+    def _execute_ohlcv(self, request: TaskRequest) -> TaskResult:
+        """Executa a validação de uma consulta OHLCV."""
 
         try:
             query = B3MarketQuery.model_validate(request.parameters)
@@ -160,7 +189,7 @@ class B3MarketAgent:
         )
 
         generated_at = datetime.now(UTC)
-        provenance = self._create_provenance(generated_at)
+        provenance = self._create_ohlcv_provenance(generated_at)
         evidence_id = self._metadata.evidence.evidence_id
 
         if not ordered_bars:
@@ -268,7 +297,227 @@ class B3MarketAgent:
             warnings=warnings,
         )
 
-    def _create_provenance(
+    def _execute_derivatives_summary(
+        self,
+        request: TaskRequest,
+    ) -> TaskResult:
+        """Consulta um registro consolidado diário de derivativo na BDI."""
+
+        if self._bdi_provider is None or self._bdi_metadata is None:
+            return self._rejected_result(
+                request,
+                code="B3_BDI_PROVIDER_UNAVAILABLE",
+                message="O provider BDI não foi configurado neste agente.",
+                details={"task_type": B3_TASK_DERIVATIVES_SUMMARY},
+            )
+
+        try:
+            query = B3BDIQuery.model_validate(request.parameters)
+        except ValidationError as exc:
+            return self._rejected_result(
+                request,
+                code="B3_BDI_QUERY_INVALID",
+                message="Os parâmetros da consulta BDI são inválidos.",
+                details={
+                    "validation_errors": [
+                        {
+                            "location": ".".join(
+                                str(part) for part in error["loc"]
+                            ),
+                            "type": error["type"],
+                        }
+                        for error in exc.errors()
+                    ]
+                },
+            )
+
+        constraints = request.constraints
+        upper_date = constraints.date_to
+
+        if constraints.reference_date is not None:
+            if upper_date is None or constraints.reference_date < upper_date:
+                upper_date = constraints.reference_date
+
+        if (
+            constraints.date_from is not None
+            and upper_date is not None
+            and constraints.date_from > upper_date
+        ):
+            return self._rejected_result(
+                request,
+                code="B3_DATE_CONSTRAINT_CONFLICT",
+                message="O intervalo solicitado é incompatível com reference_date.",
+                details={
+                    "date_from": constraints.date_from.isoformat(),
+                    "effective_date_to": upper_date.isoformat(),
+                },
+            )
+
+        if (
+            constraints.date_from is not None
+            and query.trading_date < constraints.date_from
+        ) or (
+            upper_date is not None
+            and query.trading_date > upper_date
+        ):
+            return self._rejected_result(
+                request,
+                code="B3_BDI_DATE_OUT_OF_RANGE",
+                message=(
+                    "A data de negociação solicitada está fora "
+                    "das restrições temporais da tarefa."
+                ),
+                details={
+                    "trading_date": query.trading_date.isoformat(),
+                    "date_from": (
+                        constraints.date_from.isoformat()
+                        if constraints.date_from
+                        else None
+                    ),
+                    "effective_date_to": (
+                        upper_date.isoformat() if upper_date else None
+                    ),
+                },
+            )
+
+        generated_at = datetime.now(UTC)
+        metadata = self._bdi_metadata
+        evidence_id = metadata.evidence.evidence_id
+
+        try:
+            trade = self._bdi_provider.get_consolidated_trade(query)
+        except Exception as exc:
+            return self._failed_result(
+                request,
+                code="B3_BDI_PROVIDER_FAILED",
+                message="A consulta ao provider BDI falhou.",
+                error_type=type(exc).__name__,
+            )
+
+        if trade is None:
+            return TaskResult(
+                task_id=request.task_id,
+                agent_id=B3_AGENT_ID,
+                domain=Domain.B3,
+                status=TaskStatus.PARTIAL,
+                generated_at=generated_at,
+                result={
+                    "trading_date": query.trading_date.isoformat(),
+                    "ticker": query.ticker,
+                    "isin": query.isin,
+                    "records_returned": 0,
+                    "data_origin": metadata.source.namespace,
+                    "table_name": "ConsolidatedTradesDerivatives",
+                },
+                evidence_ids=(evidence_id,),
+                warnings=(
+                    ContractWarning(
+                        code="B3_BDI_NO_MATCH",
+                        message=(
+                            "A BDI não retornou registro para a combinação "
+                            "de data, ticker e ISIN solicitada. "
+                            "Isso não comprova ausência de negociação."
+                        ),
+                        severity=WarningSeverity.WARNING,
+                        details={
+                            "trading_date": query.trading_date.isoformat(),
+                            "ticker": query.ticker,
+                            "isin": query.isin,
+                        },
+                    ),
+                ),
+            )
+
+        provenance = self._bdi_provider.create_provenance(
+            payload_sha256=trade.source_payload_sha256,
+            received_at=generated_at,
+        )
+
+        data_reference = DataReference(
+            source_id=metadata.source.source_id,
+            data_kind=DataKind.TRADE,
+            data_as_of=None,
+            collected_at=generated_at,
+            frequency=DataFrequency.DAILY,
+            quality=DataQuality.UNVERIFIED,
+            evidence_ids=(evidence_id,),
+            provenance_ids=(provenance.provenance_id,),
+        )
+
+        result_data = {
+            "trading_date": trade.trading_date.isoformat(),
+            "ticker": trade.ticker,
+            "isin": trade.isin,
+            "segment": trade.segment,
+            "frequency": "daily",
+            "records_returned": 1,
+            "data_origin": metadata.source.namespace,
+            "table_name": trade.table_name,
+            "source_endpoint": trade.source_endpoint,
+            "source_payload_sha256": trade.source_payload_sha256,
+            "opening_price": (
+                str(trade.opening_price)
+                if trade.opening_price is not None
+                else None
+            ),
+            "minimum_price": (
+                str(trade.minimum_price)
+                if trade.minimum_price is not None
+                else None
+            ),
+            "maximum_price": (
+                str(trade.maximum_price)
+                if trade.maximum_price is not None
+                else None
+            ),
+            "trade_average_price": (
+                str(trade.trade_average_price)
+                if trade.trade_average_price is not None
+                else None
+            ),
+            "last_price": (
+                str(trade.last_price)
+                if trade.last_price is not None
+                else None
+            ),
+            "trade_quantity": trade.trade_quantity,
+            "financial_instrument_quantity": (
+                trade.financial_instrument_quantity
+            ),
+            "national_financial_volume": (
+                str(trade.national_financial_volume)
+                if trade.national_financial_volume is not None
+                else None
+            ),
+            "raw_values": {
+                "opening_price": trade.opening_price_raw,
+                "minimum_price": trade.minimum_price_raw,
+                "maximum_price": trade.maximum_price_raw,
+                "trade_average_price": trade.trade_average_price_raw,
+                "last_price": trade.last_price_raw,
+                "trade_quantity": trade.trade_quantity_raw,
+                "financial_instrument_quantity": (
+                    trade.financial_instrument_quantity_raw
+                ),
+                "national_financial_volume": (
+                    trade.national_financial_volume_raw
+                ),
+            },
+        }
+
+        return TaskResult(
+            task_id=request.task_id,
+            agent_id=B3_AGENT_ID,
+            domain=Domain.B3,
+            status=TaskStatus.SUCCESS,
+            generated_at=generated_at,
+            result=result_data,
+            sources=(data_reference,),
+            evidence_ids=(evidence_id,),
+            provenance_ids=(provenance.provenance_id,),
+        )
+
+    def _create_ohlcv_provenance(
         self,
         received_at: datetime,
     ) -> ProvenanceRecord:
