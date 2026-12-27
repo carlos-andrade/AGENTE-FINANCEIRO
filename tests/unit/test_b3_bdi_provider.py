@@ -1,7 +1,7 @@
 """Testes offline do provider B3 BDI Table API."""
 
 import hashlib
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import httpx
@@ -10,6 +10,7 @@ import pytest
 from agente_financeiro.agents.b3.bdi import (
     B3BDIConsolidatedTradesProvider,
     B3BDIQuery,
+    B3BDIQueryResponse,
 )
 
 CSV = (
@@ -158,6 +159,42 @@ def test_provider_query_response_records_no_match_provenance() -> None:
         assert response.provenance.payload_sha256 == response.payload_sha256
         assert response.provenance.received_at == response.received_at
         assert response.provenance.evidence_ids == (provider.metadata.evidence.evidence_id,)
+    finally:
+        provider.close()
+
+
+def test_query_response_rejects_inconsistent_provenance_hash() -> None:
+    provider = _provider_with_response()
+    try:
+        response = provider.get_query_response(_query())
+        payload = response.model_dump()
+        payload["provenance"]["payload_sha256"] = "0" * 64
+        with pytest.raises(ValueError, match="hash da proveniência"):
+            B3BDIQueryResponse.model_validate(payload)
+    finally:
+        provider.close()
+
+
+def test_query_response_rejects_inconsistent_provenance_timestamp() -> None:
+    provider = _provider_with_response()
+    try:
+        response = provider.get_query_response(_query())
+        payload = response.model_dump()
+        payload["provenance"]["received_at"] = datetime(2026, 1, 1, tzinfo=UTC)
+        with pytest.raises(ValueError, match="timestamp da proveniência"):
+            B3BDIQueryResponse.model_validate(payload)
+    finally:
+        provider.close()
+
+
+def test_query_response_rejects_trade_with_different_payload_hash() -> None:
+    provider = _provider_with_response()
+    try:
+        response = provider.get_query_response(_query())
+        payload = response.model_dump()
+        payload["trade"]["source_payload_sha256"] = "0" * 64
+        with pytest.raises(ValueError, match="hash do registro"):
+            B3BDIQueryResponse.model_validate(payload)
     finally:
         provider.close()
 

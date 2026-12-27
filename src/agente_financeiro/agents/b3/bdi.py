@@ -150,6 +150,19 @@ class B3BDIQueryResponse(BaseModel):
             raise ValueError("received_at deve possuir fuso horário.")
         return value.astimezone(UTC)
 
+    @model_validator(mode="after")
+        "Impede divergência entre payload, timestamp e proveniência."
+        if self.provenance.payload_sha256 != self.payload_sha256:
+                "O hash da proveniência deve corresponder ao payload da resposta."
+        if self.provenance.received_at != self.received_at:
+                "O timestamp da proveniência deve corresponder ao recebimento da resposta."
+        if (
+            self.trade is not None
+            and self.trade.source_payload_sha256 != self.payload_sha256
+        ):
+                "O hash do registro deve corresponder ao payload da resposta."
+        return self
+
 
 class B3BDIProviderProtocol(Protocol):
     @property
