@@ -144,16 +144,17 @@ def serialize_result(
     payload = result.result or {}
     warnings = warning_codes(result)
 
-    if result.status.value == "SUCCESS":
+    status_value = str(result.status.value).upper()
+    if status_value == "SUCCESS":
         classification = "SUCCESS"
-    elif result.status.value == "PARTIAL":
+    elif status_value == "PARTIAL":
         classification = "NO_MATCH" if "B3_BDI_NO_MATCH" in warnings else "PARTIAL"
-    elif result.status.value == "FAILED":
+    elif status_value == "FAILED":
         classification = "FAILED"
-    elif result.status.value == "REJECTED":
+    elif status_value == "REJECTED":
         classification = "REJECTED"
     else:
-        classification = result.status.value
+        classification = status_value
 
     return {
         "trading_date": trading_date.isoformat(),
@@ -179,7 +180,7 @@ def serialize_result(
         "warning_codes": warnings,
         "error_type": (
             result.warnings[0].details.get("error_type")
-            if result.status.value == "FAILED" and result.warnings
+            if str(result.status.value).upper() == "FAILED" and result.warnings
             else None
         ),
         "task_id": str(result.task_id),

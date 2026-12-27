@@ -1,9 +1,9 @@
 {
   "report_version": "1.0.0",
-  "generated_at": "2026-12-27T22:59:55.103024+00:00",
-  "started_at": "2026-12-27T22:58:55.663372+00:00",
-  "finished_at": "2026-12-27T22:59:55.103024+00:00",
-  "duration_seconds": 59.439652,
+  "generated_at": "2026-12-27T23:48:55.171482+00:00",
+  "started_at": "2026-12-27T23:47:55.924321+00:00",
+  "finished_at": "2026-12-27T23:48:55.171482+00:00",
+  "duration_seconds": 59.247161,
   "agent_id": "b3.market",
   "task_type": "b3.market.derivatives_summary",
   "execution_path": "TaskRequest -> OrchestratorService -> B3AgentExecutor -> B3MarketAgent -> B3BDIConsolidatedTradesProvider",
@@ -24,8 +24,8 @@
     "raw_payload_persisted": false
   },
   "source": {
-    "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
-    "evidence_id": "e643b863-8b08-4400-8847-6ecb1221f6b2",
+    "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
+    "evidence_id": "69a75f60-58e4-42e9-bfaa-381b46891cd9",
     "namespace": "b3-bdi",
     "name": "B3 BDI Table API — ConsolidatedTradesDerivatives",
     "publisher": "B3 S.A. — Brasil, Bolsa, Balcão",
@@ -35,8 +35,8 @@
   "summary": {
     "queries": 23,
     "counts_by_status": {
-      "SUCCESS": 0,
-      "NO_MATCH": 0,
+      "SUCCESS": 17,
+      "NO_MATCH": 6,
       "PARTIAL": 0,
       "FAILED": 0,
       "REJECTED": 0
@@ -54,7 +54,7 @@
   "records": [
     {
       "trading_date": "2026-12-01",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -68,17 +68,17 @@
       "financial_instrument_quantity": 29802,
       "national_financial_volume": "1078568615",
       "source_payload_sha256": "1cb9c28a0d80365a1ff0feede99d512ce7abb02ca924d0a814df0522791c1a78",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "717319d3-7f33-4fa3-990d-523146366ec6"
+        "0d7a4fac-788d-461e-a24e-ed9926d0503a"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "b72e338b-cbb8-4c10-bece-0d0549284e71",
-      "generated_at": "2026-12-27T22:58:55.665622+00:00",
+      "task_id": "3ac4dcd3-6ade-4b69-8b6f-57abf237c7cd",
+      "generated_at": "2026-12-27T23:47:55.924321+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -115,7 +115,7 @@
     },
     {
       "trading_date": "2026-12-02",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -129,17 +129,17 @@
       "financial_instrument_quantity": 22796,
       "national_financial_volume": "811512961",
       "source_payload_sha256": "155ddb39e734c9e63f6f726b90afccebd33b858bd5bb395367ac210d0d68bdb9",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "6ef0f93a-f750-4d5f-b135-22f72f3b9ff4"
+        "83471173-4623-4613-b0c1-29ee788709d3"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "6092a1de-8d0d-459c-bb24-b9cd479e6833",
-      "generated_at": "2026-12-27T22:58:58.564202+00:00",
+      "task_id": "8b5c9b92-c561-4e37-8b5e-81b36b7100f2",
+      "generated_at": "2026-12-27T23:47:58.633965+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -176,7 +176,7 @@
     },
     {
       "trading_date": "2026-12-03",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -190,17 +190,17 @@
       "financial_instrument_quantity": 26750,
       "national_financial_volume": "939022570",
       "source_payload_sha256": "572587ba7480a05223b55643c78975e8a8de47795b2d5e4d8454c06ff6c34ffb",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "e0bf9d1d-4d14-4eee-a874-452de9e645e9"
+        "802980e1-7148-4919-8161-a52ad589ea43"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "a4244bf5-0631-4285-a6c8-225a394e3ea9",
-      "generated_at": "2026-12-27T22:59:01.229129+00:00",
+      "task_id": "a1b489df-46c7-4f0f-ae20-39a3d0181bf1",
+      "generated_at": "2026-12-27T23:48:01.321386+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -237,7 +237,7 @@
     },
     {
       "trading_date": "2026-12-04",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -251,17 +251,17 @@
       "financial_instrument_quantity": 19939,
       "national_financial_volume": "696967359",
       "source_payload_sha256": "dfcbe9e2826ea7fafcb54ecec91020ed03654aefa6be9fdede4d2d188b09c6a6",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "988b135b-9748-4e1b-a259-81d8ff331daa"
+        "89caea66-23b4-4a63-b9b1-cd79c02a1a0d"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "404c9324-ffe6-4273-9f04-6ded753ac322",
-      "generated_at": "2026-12-27T22:59:03.915023+00:00",
+      "task_id": "f7f6ce89-6853-4614-a402-6c4ee1bf0dff",
+      "generated_at": "2026-12-27T23:48:03.975453+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -298,7 +298,7 @@
     },
     {
       "trading_date": "2026-12-05",
-      "status": "partial",
+      "status": "NO_MATCH",
       "records_returned": 0,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -312,19 +312,19 @@
       "financial_instrument_quantity": null,
       "national_financial_volume": null,
       "source_payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "d8278e10-3ae8-4913-aa3c-ffa16d06f7a0"
+        "e46c91bb-22ed-4014-91c8-7bc91d8475e7"
       ],
       "warning_codes": [
         "B3_BDI_NO_MATCH"
       ],
       "error_type": null,
-      "task_id": "888d5bf2-e084-430c-9d10-3d27bf953c36",
-      "generated_at": "2026-12-27T22:59:06.751744+00:00",
+      "task_id": "c3873ecd-1935-4a1a-a6d9-615d820ec15b",
+      "generated_at": "2026-12-27T23:48:06.568122+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [
@@ -352,7 +352,7 @@
     },
     {
       "trading_date": "2026-12-06",
-      "status": "partial",
+      "status": "NO_MATCH",
       "records_returned": 0,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -366,19 +366,19 @@
       "financial_instrument_quantity": null,
       "national_financial_volume": null,
       "source_payload_sha256": "d4bba7bb2b950cbd278088b442ca6ed10da392d668e55d628f18571b8e83509b",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "18453fd0-7625-465a-86bf-b1fcb13da9b3"
+        "035832d8-fa1a-4436-9b6d-15bfc99b4a73"
       ],
       "warning_codes": [
         "B3_BDI_NO_MATCH"
       ],
       "error_type": null,
-      "task_id": "d17ec847-3bea-495e-82c4-ff7a8a456218",
-      "generated_at": "2026-12-27T22:59:09.292543+00:00",
+      "task_id": "8abf157e-b316-4a07-99d2-e74dab17d42f",
+      "generated_at": "2026-12-27T23:48:08.944585+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [
@@ -406,7 +406,7 @@
     },
     {
       "trading_date": "2026-12-07",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -420,17 +420,17 @@
       "financial_instrument_quantity": 25120,
       "national_financial_volume": "875489523",
       "source_payload_sha256": "2d7ec767862686afe9839a44b6b44bf1e959d384006b0c02a03be7580746ff1a",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "ee4be640-5dbc-46fa-9e9f-23cf41938d8e"
+        "6aa641e1-5986-4fd5-8b1d-1bc435358755"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "0e34614e-9ccc-4fcb-8d18-9896d6daeccc",
-      "generated_at": "2026-12-27T22:59:11.904897+00:00",
+      "task_id": "a1e2b5ef-3b33-4fb4-9317-783c583bb902",
+      "generated_at": "2026-12-27T23:48:11.306136+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -467,7 +467,7 @@
     },
     {
       "trading_date": "2026-12-08",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -481,17 +481,17 @@
       "financial_instrument_quantity": 55057,
       "national_financial_volume": "1884917700",
       "source_payload_sha256": "1b1b074d4e653c74b16d1816dbbe9f1090487763d7b88d0bb0834aed98c4148d",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "c802edca-a64d-4946-b505-f3551a8e81e9"
+        "40db0184-e1ef-44c4-9757-52995d7f5f90"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "ccdced74-81ec-4fe5-aa39-2319d268be5a",
-      "generated_at": "2026-12-27T22:59:14.688555+00:00",
+      "task_id": "4af76603-820e-4e38-8c22-cfdce132c3a7",
+      "generated_at": "2026-12-27T23:48:14.430527+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -528,7 +528,7 @@
     },
     {
       "trading_date": "2026-12-09",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -542,17 +542,17 @@
       "financial_instrument_quantity": 30838,
       "national_financial_volume": "1059638403",
       "source_payload_sha256": "7159c957114f6ec74a084e6b5542bce40a61165ff086a8b280272280646587f2",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "8644e9c7-a05d-4d9f-80d0-bd4715c5283f"
+        "a2d82f06-a384-4881-a929-f000e7929683"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "e6e2b58f-c9b4-4c36-af4f-da2e9ef3fd03",
-      "generated_at": "2026-12-27T22:59:17.447528+00:00",
+      "task_id": "69d8f305-af42-4050-81b0-8e8da2e7d858",
+      "generated_at": "2026-12-27T23:48:17.399313+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -589,7 +589,7 @@
     },
     {
       "trading_date": "2026-12-10",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -603,17 +603,17 @@
       "financial_instrument_quantity": 39051,
       "national_financial_volume": "1322752723",
       "source_payload_sha256": "639162f27aeb005d95aeb38db2118c15adc2402679222f55ba327d2bec64d242",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "bec63f67-5026-4e69-a913-ff88b2f8e0dc"
+        "ec004009-79c8-4d58-89e5-b4201fa183c6"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "abd64b2e-f95c-41d9-9a96-1256f2d4721c",
-      "generated_at": "2026-12-27T22:59:20.152240+00:00",
+      "task_id": "ec5bbe6d-2820-4fb8-aabf-2e604703ab18",
+      "generated_at": "2026-12-27T23:48:20.119442+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -650,7 +650,7 @@
     },
     {
       "trading_date": "2026-12-11",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -664,17 +664,17 @@
       "financial_instrument_quantity": 49977,
       "national_financial_volume": "1692885148",
       "source_payload_sha256": "ceb8d96e244395730e24fd2282e396e883b14df66951e575936c81ded1bf1167",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "aa45b875-aff6-4132-a337-0299251e4753"
+        "b392066a-941f-4b0d-bc84-e7fba7c185e7"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "b641b641-f733-43d2-8edf-9adc0eb87c15",
-      "generated_at": "2026-12-27T22:59:22.868071+00:00",
+      "task_id": "d10618f5-77a4-4ec9-b534-f7ccf8c185fe",
+      "generated_at": "2026-12-27T23:48:22.875202+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -711,7 +711,7 @@
     },
     {
       "trading_date": "2026-12-12",
-      "status": "partial",
+      "status": "NO_MATCH",
       "records_returned": 0,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -725,19 +725,19 @@
       "financial_instrument_quantity": null,
       "national_financial_volume": null,
       "source_payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "f1f6faa0-c2c1-4420-8477-600528d4256b"
+        "b74c2d05-b800-4d11-8340-968b6a29c177"
       ],
       "warning_codes": [
         "B3_BDI_NO_MATCH"
       ],
       "error_type": null,
-      "task_id": "57fbd9a6-9a8f-4a47-a69b-db9c65d755af",
-      "generated_at": "2026-12-27T22:59:25.545381+00:00",
+      "task_id": "bb7be5aa-d4ec-43cf-8870-363857509120",
+      "generated_at": "2026-12-27T23:48:25.559554+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [
@@ -765,7 +765,7 @@
     },
     {
       "trading_date": "2026-12-13",
-      "status": "partial",
+      "status": "NO_MATCH",
       "records_returned": 0,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -779,19 +779,19 @@
       "financial_instrument_quantity": null,
       "national_financial_volume": null,
       "source_payload_sha256": "d4bba7bb2b950cbd278088b442ca6ed10da392d668e55d628f18571b8e83509b",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "0b62ad35-1f2f-4b46-999a-30140b93ef25"
+        "4d0e391d-7551-4237-ab9e-3934930c1dd0"
       ],
       "warning_codes": [
         "B3_BDI_NO_MATCH"
       ],
       "error_type": null,
-      "task_id": "d514868d-d15b-4248-9368-99410a51b746",
-      "generated_at": "2026-12-27T22:59:27.909628+00:00",
+      "task_id": "d56ecd39-7432-4cf4-a167-3760eb778a75",
+      "generated_at": "2026-12-27T23:48:27.894933+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [
@@ -819,7 +819,7 @@
     },
     {
       "trading_date": "2026-12-14",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -833,17 +833,17 @@
       "financial_instrument_quantity": 205978,
       "national_financial_volume": "6892782925",
       "source_payload_sha256": "ffad5d888b799749a9e891fb12b1e4fcb388174eff169f16d71d6b0416d03fbe",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "cdf38bcb-dad7-461f-a7b3-207018ca6cfd"
+        "602db8c6-b8df-4664-b1bb-037e308e5fd5"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "70d7f996-b958-466f-b50a-e4669cb93e6c",
-      "generated_at": "2026-12-27T22:59:30.271127+00:00",
+      "task_id": "f81e5095-9e40-49ee-91de-e440b65f0b28",
+      "generated_at": "2026-12-27T23:48:30.234114+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -880,7 +880,7 @@
     },
     {
       "trading_date": "2026-12-15",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -894,17 +894,17 @@
       "financial_instrument_quantity": 658098,
       "national_financial_volume": "21931833796",
       "source_payload_sha256": "2a3563eb796e082b09378149dc4af9e350ffb244bd839cde19fe195aee2f0903",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "28e32da5-e0dd-44bb-b8a4-b914a7d9b40c"
+        "db599278-bcce-4eaa-9b78-8fc2f694d469"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "cedbf44b-43ce-43ba-a0fe-59f6c5193a54",
-      "generated_at": "2026-12-27T22:59:33.106111+00:00",
+      "task_id": "1b9790ed-3ab7-4d79-b62a-be304085c8a4",
+      "generated_at": "2026-12-27T23:48:32.905989+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -941,7 +941,7 @@
     },
     {
       "trading_date": "2026-12-16",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -955,17 +955,17 @@
       "financial_instrument_quantity": 18331157,
       "national_financial_volume": "609003505016",
       "source_payload_sha256": "b49eef4e9180650276ca70f2b6a0b3e62c814b081e74c181d922880e8661fdca",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "1af3413f-b3cd-46e7-8d43-64c9b2feba52"
+        "26994571-301a-431d-aac5-1dbf297ef230"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "287ad042-7f15-4bb4-921b-ce14c0c530c2",
-      "generated_at": "2026-12-27T22:59:35.927110+00:00",
+      "task_id": "b46b45fd-6362-4646-af20-384d15fa6137",
+      "generated_at": "2026-12-27T23:48:35.894847+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -1002,7 +1002,7 @@
     },
     {
       "trading_date": "2026-12-17",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -1016,17 +1016,17 @@
       "financial_instrument_quantity": 15716653,
       "national_financial_volume": "528329595419",
       "source_payload_sha256": "6997b91a8e91de0c1d83403eb1a63030cceb1300de1f756b5dd9a6ec86ca71fe",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "c533cd6a-09c9-47f7-b45c-d29ca26e32b7"
+        "ca2113c9-65e3-4e5c-b7b9-a5d3af2c4610"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "a29a5fe6-bf87-4199-99b4-314c4447f1cf",
-      "generated_at": "2026-12-27T22:59:38.769232+00:00",
+      "task_id": "f0a3fdd2-597b-4991-a039-5002ea71273f",
+      "generated_at": "2026-12-27T23:48:38.627924+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -1063,7 +1063,7 @@
     },
     {
       "trading_date": "2026-12-18",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -1077,17 +1077,17 @@
       "financial_instrument_quantity": 14671300,
       "national_financial_volume": "491384411991",
       "source_payload_sha256": "941b344c163961bb59764b6684c882794d3774e3a11d6141c63bf7ccf623f4e7",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "57bf0310-002f-4eec-a235-a1ba78acf77d"
+        "4e221112-7071-4191-bc2e-0d73451b8f94"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "34175c45-44ae-442f-b96e-1c62b9653579",
-      "generated_at": "2026-12-27T22:59:41.443768+00:00",
+      "task_id": "5d2c23c3-8e5e-422f-99cb-ce5f6cebfbed",
+      "generated_at": "2026-12-27T23:48:41.307066+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -1124,7 +1124,7 @@
     },
     {
       "trading_date": "2026-12-19",
-      "status": "partial",
+      "status": "NO_MATCH",
       "records_returned": 0,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -1138,19 +1138,19 @@
       "financial_instrument_quantity": null,
       "national_financial_volume": null,
       "source_payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "79303dc9-7892-4cab-955c-c37f501d9c4e"
+        "b37ae9b5-9ce8-439b-8c0a-e3ac1879fcd0"
       ],
       "warning_codes": [
         "B3_BDI_NO_MATCH"
       ],
       "error_type": null,
-      "task_id": "67771e53-b64d-4251-9464-fdd92ec41b47",
-      "generated_at": "2026-12-27T22:59:44.102675+00:00",
+      "task_id": "65889270-ee1f-4365-a5b0-6d632a67ce3e",
+      "generated_at": "2026-12-27T23:48:44.102029+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [
@@ -1178,7 +1178,7 @@
     },
     {
       "trading_date": "2026-12-20",
-      "status": "partial",
+      "status": "NO_MATCH",
       "records_returned": 0,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -1192,19 +1192,19 @@
       "financial_instrument_quantity": null,
       "national_financial_volume": null,
       "source_payload_sha256": "d4bba7bb2b950cbd278088b442ca6ed10da392d668e55d628f18571b8e83509b",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "adf6a506-5fee-4bfa-93fa-f377aa6387b9"
+        "f7ca9c0c-19bc-43c9-848e-50389c45c2de"
       ],
       "warning_codes": [
         "B3_BDI_NO_MATCH"
       ],
       "error_type": null,
-      "task_id": "3443b404-bbe1-4231-815c-a36f611faaac",
-      "generated_at": "2026-12-27T22:59:46.454542+00:00",
+      "task_id": "d886ef37-e6a2-4bb0-92e2-53c5835a7740",
+      "generated_at": "2026-12-27T23:48:46.437370+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [
@@ -1232,7 +1232,7 @@
     },
     {
       "trading_date": "2026-12-21",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -1246,17 +1246,17 @@
       "financial_instrument_quantity": 15685126,
       "national_financial_volume": "531250497609",
       "source_payload_sha256": "6eb84bf827ae67679cfb4f2101f862366b15ee8b9e5c3acc1ffaad1878aa1800",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "321ca9e4-52f8-445b-949c-cb3efe8f2afa"
+        "8594fe68-8664-4a63-82dc-99969f141a7f"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "5c5338dd-8fcb-4fd6-8759-b91f3c33421b",
-      "generated_at": "2026-12-27T22:59:48.800361+00:00",
+      "task_id": "6cfe2824-6700-442f-8086-940fb324883a",
+      "generated_at": "2026-12-27T23:48:48.785034+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -1293,7 +1293,7 @@
     },
     {
       "trading_date": "2026-12-22",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -1307,17 +1307,17 @@
       "financial_instrument_quantity": 17223151,
       "national_financial_volume": "578881573582",
       "source_payload_sha256": "94a768c06a115864143961b8fdfc5d87aebddc32a56af2be87a79d109be6cc5b",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "c789a9c4-348e-4faf-a3e0-a0456b9bae2c"
+        "351a6ccd-4db3-4d9a-ba9c-dfbd1e683a62"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "6950f462-6623-4a5a-ad41-705b88591834",
-      "generated_at": "2026-12-27T22:59:51.534915+00:00",
+      "task_id": "2a17b2bf-fcdf-4c83-a194-31728fa391b3",
+      "generated_at": "2026-12-27T23:48:51.404563+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
@@ -1354,7 +1354,7 @@
     },
     {
       "trading_date": "2026-12-23",
-      "status": "success",
+      "status": "SUCCESS",
       "records_returned": 1,
       "ticker": "WING27",
       "isin": "BRBMEFWIN3Z9",
@@ -1368,17 +1368,17 @@
       "financial_instrument_quantity": 13108479,
       "national_financial_volume": "442450811434",
       "source_payload_sha256": "a32721e0e0a6744473901d0cd5fca26037f4d5035a94cee5448cf8955d290912",
-      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "source_id": "d8b619cd-af37-48b3-97ac-12bff2afe95c",
       "evidence_ids": [
-        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+        "69a75f60-58e4-42e9-bfaa-381b46891cd9"
       ],
       "provenance_ids": [
-        "3479aae0-b1da-4aee-b416-25b22da54c1d"
+        "9ecf408a-30be-497f-8277-c9f13794a3a8"
       ],
       "warning_codes": [],
       "error_type": null,
-      "task_id": "e6976c3e-7d8f-499f-a1ed-6a10eae11e02",
-      "generated_at": "2026-12-27T22:59:54.405898+00:00",
+      "task_id": "1d519d4c-d537-427a-83ff-a42a072e6775",
+      "generated_at": "2026-12-27T23:48:54.265594+00:00",
       "data_quality": "unverified",
       "data_as_of": null,
       "warnings": [],
