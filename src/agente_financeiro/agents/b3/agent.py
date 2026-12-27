@@ -125,10 +125,7 @@ class B3MarketAgent:
         upper_date = constraints.date_to
 
         if constraints.reference_date is not None:
-            if (
-                upper_date is None
-                or constraints.reference_date < upper_date
-            ):
+            if upper_date is None or constraints.reference_date < upper_date:
                 upper_date = constraints.reference_date
 
         if (
@@ -182,10 +179,7 @@ class B3MarketAgent:
             )
 
         ordered_bars = tuple(
-            sorted(
-                filtered_bars,
-                key=lambda bar: bar.trading_date,
-            )
+            sorted(filtered_bars, key=lambda bar: bar.trading_date)
         )
 
         generated_at = datetime.now(UTC)
@@ -205,7 +199,7 @@ class B3MarketAgent:
                     "bars": [],
                     "records_returned": 0,
                     "data_origin": self._metadata.source.namespace,
-                    "market_data": not self._metadata.is_synthetic,
+                    "is_synthetic": self._metadata.is_synthetic,
                 },
                 evidence_ids=(evidence_id,),
                 provenance_ids=(provenance.provenance_id,),
@@ -237,10 +231,6 @@ class B3MarketAgent:
             )
 
         last_trading_date = ordered_bars[-1].trading_date
-
-        # DataReference exige datetime. Para barras diárias, a data
-        # de negociação é representada à meia-noite UTC. Isso não
-        # significa que a fonte publicou o dado nesse instante.
         data_as_of = datetime.combine(
             last_trading_date,
             time.min,
@@ -285,7 +275,7 @@ class B3MarketAgent:
                 "frequency": "daily",
                 "records_returned": len(ordered_bars),
                 "data_origin": self._metadata.source.namespace,
-                "market_data": not self._metadata.is_synthetic,
+                "is_synthetic": self._metadata.is_synthetic,
                 "bars": [
                     self._serialize_bar(bar)
                     for bar in ordered_bars
@@ -521,7 +511,7 @@ class B3MarketAgent:
         self,
         received_at: datetime,
     ) -> ProvenanceRecord:
-        """Cria proveniência vinculada à fonte e à evidência."""
+        """Cria proveniência vinculada à fonte e à evidência OHLCV."""
 
         return ProvenanceRecord(
             source_id=self._metadata.source.source_id,
@@ -529,7 +519,7 @@ class B3MarketAgent:
             ingestion_method=IngestionMethod.INTERNAL_PROCESS,
             received_at=received_at,
             transformation_name="b3_ohlcv_provider_validation",
-            transformation_version="1.1.0",
+            transformation_version="1.2.0",
         )
 
     @staticmethod
@@ -555,8 +545,7 @@ class B3MarketAgent:
 
             if bar.symbol != requested_symbol:
                 raise ValueError(
-                    "O provider retornou símbolo diferente "
-                    "do solicitado."
+                    "O provider retornou símbolo diferente do solicitado."
                 )
 
             if bar.trading_date in seen_dates:
