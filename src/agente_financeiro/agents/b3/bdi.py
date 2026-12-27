@@ -151,16 +151,23 @@ class B3BDIQueryResponse(BaseModel):
         return value.astimezone(UTC)
 
     @model_validator(mode="after")
+    def validate_response_provenance(self) -> B3BDIQueryResponse:
         "Impede divergência entre payload, timestamp e proveniência."
         if self.provenance.payload_sha256 != self.payload_sha256:
+            raise ValueError(
                 "O hash da proveniência deve corresponder ao payload da resposta."
+            )
         if self.provenance.received_at != self.received_at:
+            raise ValueError(
                 "O timestamp da proveniência deve corresponder ao recebimento da resposta."
+            )
         if (
             self.trade is not None
             and self.trade.source_payload_sha256 != self.payload_sha256
         ):
+            raise ValueError(
                 "O hash do registro deve corresponder ao payload da resposta."
+            )
         return self
 
 

@@ -1,0 +1,28 @@
+﻿diff --git a/src/agente_financeiro/agents/b3/bdi.py b/src/agente_financeiro/agents/b3/bdi.py
+index 98e857b..c21de19 100644
+--- a/src/agente_financeiro/agents/b3/bdi.py
++++ b/src/agente_financeiro/agents/b3/bdi.py
+@@ -151,16 +151,23 @@ class B3BDIQueryResponse(BaseModel):
+         return value.astimezone(UTC)
+ 
+     @model_validator(mode="after")
++    def validate_response_provenance(self) -> B3BDIQueryResponse:
+         "Impede diverg├¬ncia entre payload, timestamp e proveni├¬ncia."
+         if self.provenance.payload_sha256 != self.payload_sha256:
++            raise ValueError(
+                 "O hash da proveni├¬ncia deve corresponder ao payload da resposta."
++            )
+         if self.provenance.received_at != self.received_at:
++            raise ValueError(
+                 "O timestamp da proveni├¬ncia deve corresponder ao recebimento da resposta."
++            )
+         if (
+             self.trade is not None
+             and self.trade.source_payload_sha256 != self.payload_sha256
+         ):
++            raise ValueError(
+                 "O hash do registro deve corresponder ao payload da resposta."
++            )
+         return self
+ 
+ 
