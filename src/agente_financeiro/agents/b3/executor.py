@@ -19,9 +19,7 @@ class B3AgentExecutor:
         """Despacha somente para o agente B3 explicitamente registrado."""
 
         if agent.agent_id != request.agent_id:
-            raise ValueError(
-                "O descritor recebido não corresponde ao destino solicitado."
-            )
+            raise ValueError("O descritor recebido não corresponde ao destino solicitado.")
 
         if agent.agent_id != "b3.market":
             raise ValueError("O executor B3 não aceita outro agente.")

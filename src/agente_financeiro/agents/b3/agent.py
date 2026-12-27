@@ -1,4 +1,3 @@
-
 """Agente de consulta e validação de dados de mercado B3."""
 
 from datetime import UTC, datetime, time
@@ -49,8 +48,7 @@ class B3MarketAgent:
         metadata = provider.metadata
 
         if not isinstance(metadata, B3ProviderMetadata):
-            raise TypeError(
-                "O provider OHLCV deve fornecer B3ProviderMetadata.")
+            raise TypeError("O provider OHLCV deve fornecer B3ProviderMetadata.")
 
         self._metadata = metadata
         self._bdi_provider = bdi_provider
@@ -60,9 +58,7 @@ class B3MarketAgent:
             bdi_metadata = bdi_provider.metadata
 
             if not isinstance(bdi_metadata, B3BDIProviderMetadata):
-                raise TypeError(
-                    "O provider BDI deve fornecer B3BDIProviderMetadata."
-                )
+                raise TypeError("O provider BDI deve fornecer B3BDIProviderMetadata.")
 
             self._bdi_metadata = bdi_metadata
 
@@ -96,9 +92,7 @@ class B3MarketAgent:
                 details={
                     "validation_errors": [
                         {
-                            "location": ".".join(
-                                str(part) for part in error["loc"]
-                            ),
+                            "location": ".".join(str(part) for part in error["loc"]),
                             "type": error["type"],
                         }
                         for error in exc.errors()
@@ -136,10 +130,7 @@ class B3MarketAgent:
             return self._rejected_result(
                 request,
                 code="B3_DATE_CONSTRAINT_CONFLICT",
-                message=(
-                    "O intervalo solicitado é incompatível "
-                    "com reference_date."
-                ),
+                message=("O intervalo solicitado é incompatível com reference_date."),
                 details={
                     "date_from": constraints.date_from.isoformat(),
                     "effective_date_to": upper_date.isoformat(),
@@ -157,30 +148,19 @@ class B3MarketAgent:
             filtered_bars = tuple(
                 bar
                 for bar in raw_bars
-                if (
-                    constraints.date_from is None
-                    or bar.trading_date >= constraints.date_from
-                )
-                and (
-                    upper_date is None
-                    or bar.trading_date <= upper_date
-                )
+                if (constraints.date_from is None or bar.trading_date >= constraints.date_from)
+                and (upper_date is None or bar.trading_date <= upper_date)
             )
 
         except Exception as exc:
             return self._failed_result(
                 request,
                 code="B3_PROVIDER_INVALID_DATA",
-                message=(
-                    "O provider falhou ou retornou dados "
-                    "incompatíveis com o contrato B3."
-                ),
+                message=("O provider falhou ou retornou dados incompatíveis com o contrato B3."),
                 error_type=type(exc).__name__,
             )
 
-        ordered_bars = tuple(
-            sorted(filtered_bars, key=lambda bar: bar.trading_date)
-        )
+        ordered_bars = tuple(sorted(filtered_bars, key=lambda bar: bar.trading_date))
 
         generated_at = datetime.now(UTC)
         provenance = self._create_ohlcv_provenance(generated_at)
@@ -216,15 +196,9 @@ class B3MarketAgent:
                         details={
                             "symbol": query.symbol,
                             "date_from": (
-                                constraints.date_from.isoformat()
-                                if constraints.date_from
-                                else None
+                                constraints.date_from.isoformat() if constraints.date_from else None
                             ),
-                            "effective_date_to": (
-                                upper_date.isoformat()
-                                if upper_date
-                                else None
-                            ),
+                            "effective_date_to": (upper_date.isoformat() if upper_date else None),
                         },
                     ),
                 ),
@@ -255,10 +229,7 @@ class B3MarketAgent:
             warnings = (
                 ContractWarning(
                     code="SYNTHETIC_FIXTURE",
-                    message=(
-                        "Dados sintéticos de teste. "
-                        "Não utilizar em análises de mercado."
-                    ),
+                    message=("Dados sintéticos de teste. Não utilizar em análises de mercado."),
                     severity=WarningSeverity.INFO,
                 ),
             )
@@ -276,10 +247,7 @@ class B3MarketAgent:
                 "records_returned": len(ordered_bars),
                 "data_origin": self._metadata.source.namespace,
                 "is_synthetic": self._metadata.is_synthetic,
-                "bars": [
-                    self._serialize_bar(bar)
-                    for bar in ordered_bars
-                ],
+                "bars": [self._serialize_bar(bar) for bar in ordered_bars],
             },
             sources=(data_reference,),
             evidence_ids=(evidence_id,),
@@ -311,9 +279,7 @@ class B3MarketAgent:
                 details={
                     "validation_errors": [
                         {
-                            "location": ".".join(
-                                str(part) for part in error["loc"]
-                            ),
+                            "location": ".".join(str(part) for part in error["loc"]),
                             "type": error["type"],
                         }
                         for error in exc.errors()
@@ -358,30 +324,21 @@ class B3MarketAgent:
                 },
             )
 
-        if (
-            constraints.date_from is not None
-            and query.trading_date < constraints.date_from
-        ) or (
-            upper_date is not None
-            and query.trading_date > upper_date
+        if (constraints.date_from is not None and query.trading_date < constraints.date_from) or (
+            upper_date is not None and query.trading_date > upper_date
         ):
             return self._rejected_result(
                 request,
                 code="B3_BDI_DATE_OUT_OF_RANGE",
                 message=(
-                    "A data de negociação solicitada está fora "
-                    "das restrições temporais da tarefa."
+                    "A data de negociação solicitada está fora das restrições temporais da tarefa."
                 ),
                 details={
                     "trading_date": query.trading_date.isoformat(),
                     "date_from": (
-                        constraints.date_from.isoformat()
-                        if constraints.date_from
-                        else None
+                        constraints.date_from.isoformat() if constraints.date_from else None
                     ),
-                    "effective_date_to": (
-                        upper_date.isoformat() if upper_date else None
-                    ),
+                    "effective_date_to": (upper_date.isoformat() if upper_date else None),
                 },
             )
 
@@ -545,28 +502,19 @@ class B3MarketAgent:
         """Valida estrutura, identidade e unicidade das observações."""
 
         if not isinstance(bars, tuple):
-            raise TypeError(
-                "O provider deve retornar uma tupla de B3OHLCVBar."
-            )
+            raise TypeError("O provider deve retornar uma tupla de B3OHLCVBar.")
 
         seen_dates: set[object] = set()
 
         for bar in bars:
             if not isinstance(bar, B3OHLCVBar):
-                raise TypeError(
-                    "O provider retornou um registro "
-                    "que não é B3OHLCVBar."
-                )
+                raise TypeError("O provider retornou um registro que não é B3OHLCVBar.")
 
             if bar.symbol != requested_symbol:
-                raise ValueError(
-                    "O provider retornou símbolo diferente do solicitado."
-                )
+                raise ValueError("O provider retornou símbolo diferente do solicitado.")
 
             if bar.trading_date in seen_dates:
-                raise ValueError(
-                    "O provider retornou datas de negociação duplicadas."
-                )
+                raise ValueError("O provider retornou datas de negociação duplicadas.")
 
             seen_dates.add(bar.trading_date)
 

@@ -1,4 +1,3 @@
-
 """Providers de dados de mercado do domínio B3."""
 
 from datetime import date
@@ -48,20 +47,14 @@ class FixtureOHLCVProvider:
             name="Fixture interna sintética OHLCV",
             publisher="AGENTE FINANCEIRO",
             tier=SourceTier.INTERNAL,
-            description=(
-                "Fonte exclusivamente destinada a testes "
-                "determinísticos do agente B3."
-            ),
+            description=("Fonte exclusivamente destinada a testes determinísticos do agente B3."),
         )
 
         evidence = EvidenceRecord(
             source_id=source.source_id,
             evidence_type=EvidenceType.INTERNAL_RECORD,
             title="Fixture sintética OHLCV versão 1.0.0",
-            description=(
-                "Registros artificiais. Não representam "
-                "observações reais de mercado."
-            ),
+            description=("Registros artificiais. Não representam observações reais de mercado."),
         )
 
         self._metadata = B3ProviderMetadata(

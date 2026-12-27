@@ -1,4 +1,3 @@
-
 """Provider somente leitura para a B3 BDI Table API."""
 
 from __future__ import annotations
@@ -30,13 +29,11 @@ BDI_TRADES_TABLE = "ConsolidatedTradesDerivatives"
 class B3BDIQuery(BaseModel):
     """Identifica uma consulta diária inequívoca na BDI."""
 
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
     trading_date: date
     ticker: str = Field(min_length=4, max_length=16, pattern=r"^[A-Z0-9]+$")
-    isin: str = Field(min_length=12, max_length=12,
-                      pattern=r"^[A-Z]{2}[A-Z0-9]{10}$")
+    isin: str = Field(min_length=12, max_length=12, pattern=r"^[A-Z]{2}[A-Z0-9]{10}$")
 
     @field_validator("ticker", "isin")
     @classmethod
@@ -47,8 +44,7 @@ class B3BDIQuery(BaseModel):
 class B3BDIConsolidatedTrade(BaseModel):
     """Registro consolidado EOD, sem reinterpretá-lo como OHLCV ou tape."""
 
-    model_config = ConfigDict(
-        extra="forbid", frozen=True, str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
     trading_date: date
     ticker: str
@@ -226,8 +222,7 @@ class B3BDIConsolidatedTradesProvider:
             title="Resposta B3 BDI Table API",
             reference_uri=BDI_TABLE_API_URL,
             description=(
-                "Resposta consultada em tempo de execução; "
-                "hash registrado por observação."
+                "Resposta consultada em tempo de execução; hash registrado por observação."
             ),
         )
 
@@ -356,9 +351,7 @@ class B3BDIConsolidatedTradesProvider:
                 break
 
         if header_index is None:
-            raise ValueError(
-                "Schema CSV BDI incompatível: cabeçalho de ticker/ISIN ausente."
-            )
+            raise ValueError("Schema CSV BDI incompatível: cabeçalho de ticker/ISIN ausente.")
 
         data_lines = lines[header_index:]
 
@@ -384,16 +377,10 @@ class B3BDIConsolidatedTradesProvider:
             raise ValueError("CSV BDI sem cabeçalho válido.")
 
         required_headers = {"ticker symbol", "isin code"}
-        actual_headers = {
-            header.strip().casefold()
-            for header in reader.fieldnames
-            if header
-        }
+        actual_headers = {header.strip().casefold() for header in reader.fieldnames if header}
 
         if not required_headers.issubset(actual_headers):
-            raise ValueError(
-                "Schema CSV BDI incompatível: colunas de ticker/ISIN ausentes."
-            )
+            raise ValueError("Schema CSV BDI incompatível: colunas de ticker/ISIN ausentes.")
 
         rows = [dict(row) for row in reader]
 
@@ -401,11 +388,11 @@ class B3BDIConsolidatedTradesProvider:
             return []
 
         if len(rows) == 1:
-            values = [str(value or "").strip().casefold()
-                      for value in rows[0].values()]
+            values = [str(value or "").strip().casefold() for value in rows[0].values()]
 
             if any(
-                value in {
+                value
+                in {
                     "no results found",
                     "nenhum resultado encontrado",
                     "nenhum registro encontrado",
@@ -419,8 +406,7 @@ class B3BDIConsolidatedTradesProvider:
     @staticmethod
     def _header_value(row: dict[str, str], *names: str) -> str | None:
         normalized = {
-            str(key).strip().casefold(): (value or "").strip().upper()
-            for key, value in row.items()
+            str(key).strip().casefold(): (value or "").strip().upper() for key, value in row.items()
         }
 
         for name in names:
@@ -458,10 +444,7 @@ class B3BDIConsolidatedTradesProvider:
             "last_sell_order": "Last sell order",
         }
 
-        values = {
-            field: _decimal(row.get(column))
-            for field, column in numeric_fields.items()
-        }
+        values = {field: _decimal(row.get(column)) for field, column in numeric_fields.items()}
 
         return B3BDIConsolidatedTrade(
             trading_date=query.trading_date,
@@ -475,29 +458,19 @@ class B3BDIConsolidatedTradesProvider:
             last_price_raw=raw("Last price"),
             adjusted_quote_raw=raw("Adjusted quote"),
             adjusted_quote_tax_raw=raw("Adjusted quote tax"),
-            previous_adjusted_quote_tax_raw=raw(
-                "Previous adjusted quote tax"
-            ),
+            previous_adjusted_quote_tax_raw=raw("Previous adjusted quote tax"),
             reference_price_raw=raw("Reference price"),
             variation_raw=raw("Variation"),
-            settlement_value_per_contract_raw=raw(
-                "Settlement value per contract (R$)"
-            ),
+            settlement_value_per_contract_raw=raw("Settlement value per contract (R$)"),
             last_buy_order_raw=raw("Last buy order"),
             last_sell_order_raw=raw("Last sell order"),
             trade_quantity_raw=raw("Trade quantity"),
-            financial_instrument_quantity_raw=raw(
-                "Financial instrument quantity"
-            ),
+            financial_instrument_quantity_raw=raw("Financial instrument quantity"),
             national_financial_volume_raw=raw("National financial volume"),
             **values,
             trade_quantity=_integer(row.get("Trade quantity")),
-            financial_instrument_quantity=_integer(
-                row.get("Financial instrument quantity")
-            ),
-            national_financial_volume=_decimal(
-                row.get("National financial volume")
-            ),
+            financial_instrument_quantity=_integer(row.get("Financial instrument quantity")),
+            national_financial_volume=_decimal(row.get("National financial volume")),
             source_payload_sha256=payload_sha256,
         )
 

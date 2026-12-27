@@ -1,4 +1,3 @@
-
 """Modelos de domínio para dados de mercado B3."""
 
 from datetime import date
@@ -101,7 +100,5 @@ class B3ProviderMetadata(B3DomainModel):
     @model_validator(mode="after")
     def validate_source_evidence_relation(self) -> Self:
         if self.source.source_id != self.evidence.source_id:
-            raise ValueError(
-                "A evidência deve pertencer à fonte declarada."
-            )
+            raise ValueError("A evidência deve pertencer à fonte declarada.")
         return self

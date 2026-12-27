@@ -1,4 +1,3 @@
-
 """Agentes especializados no domínio B3."""
 
 from agente_financeiro.agents.b3.agent import (
