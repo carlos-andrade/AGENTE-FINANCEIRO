@@ -1,0 +1,1417 @@
+{
+  "report_version": "1.0.0",
+  "generated_at": "2026-12-27T22:59:55.103024+00:00",
+  "started_at": "2026-12-27T22:58:55.663372+00:00",
+  "finished_at": "2026-12-27T22:59:55.103024+00:00",
+  "duration_seconds": 59.439652,
+  "agent_id": "b3.market",
+  "task_type": "b3.market.derivatives_summary",
+  "execution_path": "TaskRequest -> OrchestratorService -> B3AgentExecutor -> B3MarketAgent -> B3BDIConsolidatedTradesProvider",
+  "read_only": true,
+  "instrument": {
+    "ticker": "WING27",
+    "isin": "BRBMEFWIN3Z9"
+  },
+  "requested_interval": {
+    "from": "2026-12-01",
+    "to": "2026-12-23",
+    "calendar_days": 23
+  },
+  "query_policy": {
+    "mode": "serial",
+    "delay_seconds": 2.0,
+    "weekends_and_holidays": "Consultados como dias de calendário; NO_MATCH não prova ausência de pregão nem ausência de negociação.",
+    "raw_payload_persisted": false
+  },
+  "source": {
+    "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+    "evidence_id": "e643b863-8b08-4400-8847-6ecb1221f6b2",
+    "namespace": "b3-bdi",
+    "name": "B3 BDI Table API — ConsolidatedTradesDerivatives",
+    "publisher": "B3 S.A. — Brasil, Bolsa, Balcão",
+    "endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+    "table": "ConsolidatedTradesDerivatives"
+  },
+  "summary": {
+    "queries": 23,
+    "counts_by_status": {
+      "SUCCESS": 0,
+      "NO_MATCH": 0,
+      "PARTIAL": 0,
+      "FAILED": 0,
+      "REJECTED": 0
+    },
+    "unique_payload_hashes": 19
+  },
+  "limitations": [
+    "NO_MATCH não equivale a dia sem pregão ou ausência de negociação.",
+    "A consulta BDI diária não fornece tape intradiário, agressor, Cumulative Delta, VWAP intradiário ou TWAP.",
+    "Os campos numéricos permanecem sem unidade/escala inferida quando o contrato não as declara.",
+    "trade_average_price não foi reinterpretado como VWAP intradiário.",
+    "last_price não foi reinterpretado como fechamento OHLC.",
+    "O payload bruto não é persistido; o SHA-256 identifica os bytes recebidos, mas não autentica sozinho a origem."
+  ],
+  "records": [
+    {
+      "trading_date": "2026-12-01",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "183820",
+      "minimum_price": "178380",
+      "maximum_price": "184725",
+      "trade_average_price": "180955",
+      "last_price": "178380",
+      "trade_quantity": 18631,
+      "financial_instrument_quantity": 29802,
+      "national_financial_volume": "1078568615",
+      "source_payload_sha256": "1cb9c28a0d80365a1ff0feede99d512ce7abb02ca924d0a814df0522791c1a78",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "717319d3-7f33-4fa3-990d-523146366ec6"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "b72e338b-cbb8-4c10-bece-0d0549284e71",
+      "generated_at": "2026-12-27T22:58:55.665622+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-01",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "1cb9c28a0d80365a1ff0feede99d512ce7abb02ca924d0a814df0522791c1a78",
+        "opening_price": "183820",
+        "minimum_price": "178380",
+        "maximum_price": "184725",
+        "trade_average_price": "180955",
+        "last_price": "178380",
+        "trade_quantity": 18631,
+        "financial_instrument_quantity": 29802,
+        "national_financial_volume": "1078568615",
+        "raw_values": {
+          "opening_price": "183820",
+          "minimum_price": "178380",
+          "maximum_price": "184725",
+          "trade_average_price": "180955",
+          "last_price": "178380",
+          "trade_quantity": "18,631",
+          "financial_instrument_quantity": "29,802",
+          "national_financial_volume": "1078568615"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-02",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "178845",
+      "minimum_price": "176745",
+      "maximum_price": "179535",
+      "trade_average_price": "177994",
+      "last_price": "176745",
+      "trade_quantity": 17337,
+      "financial_instrument_quantity": 22796,
+      "national_financial_volume": "811512961",
+      "source_payload_sha256": "155ddb39e734c9e63f6f726b90afccebd33b858bd5bb395367ac210d0d68bdb9",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "6ef0f93a-f750-4d5f-b135-22f72f3b9ff4"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "6092a1de-8d0d-459c-bb24-b9cd479e6833",
+      "generated_at": "2026-12-27T22:58:58.564202+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-02",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "155ddb39e734c9e63f6f726b90afccebd33b858bd5bb395367ac210d0d68bdb9",
+        "opening_price": "178845",
+        "minimum_price": "176745",
+        "maximum_price": "179535",
+        "trade_average_price": "177994",
+        "last_price": "176745",
+        "trade_quantity": 17337,
+        "financial_instrument_quantity": 22796,
+        "national_financial_volume": "811512961",
+        "raw_values": {
+          "opening_price": "178845",
+          "minimum_price": "176745",
+          "maximum_price": "179535",
+          "trade_average_price": "177994",
+          "last_price": "176745",
+          "trade_quantity": "17,337",
+          "financial_instrument_quantity": "22,796",
+          "national_financial_volume": "811512961"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-03",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "175740",
+      "minimum_price": "173950",
+      "maximum_price": "177250",
+      "trade_average_price": "175518",
+      "last_price": "175130",
+      "trade_quantity": 19425,
+      "financial_instrument_quantity": 26750,
+      "national_financial_volume": "939022570",
+      "source_payload_sha256": "572587ba7480a05223b55643c78975e8a8de47795b2d5e4d8454c06ff6c34ffb",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "e0bf9d1d-4d14-4eee-a874-452de9e645e9"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "a4244bf5-0631-4285-a6c8-225a394e3ea9",
+      "generated_at": "2026-12-27T22:59:01.229129+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-03",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "572587ba7480a05223b55643c78975e8a8de47795b2d5e4d8454c06ff6c34ffb",
+        "opening_price": "175740",
+        "minimum_price": "173950",
+        "maximum_price": "177250",
+        "trade_average_price": "175518",
+        "last_price": "175130",
+        "trade_quantity": 19425,
+        "financial_instrument_quantity": 26750,
+        "national_financial_volume": "939022570",
+        "raw_values": {
+          "opening_price": "175740",
+          "minimum_price": "173950",
+          "maximum_price": "177250",
+          "trade_average_price": "175518",
+          "last_price": "175130",
+          "trade_quantity": "19,425",
+          "financial_instrument_quantity": "26,750",
+          "national_financial_volume": "939022570"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-04",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "174600",
+      "minimum_price": "173560",
+      "maximum_price": "175915",
+      "trade_average_price": "174774",
+      "last_price": "174200",
+      "trade_quantity": 14608,
+      "financial_instrument_quantity": 19939,
+      "national_financial_volume": "696967359",
+      "source_payload_sha256": "dfcbe9e2826ea7fafcb54ecec91020ed03654aefa6be9fdede4d2d188b09c6a6",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "988b135b-9748-4e1b-a259-81d8ff331daa"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "404c9324-ffe6-4273-9f04-6ded753ac322",
+      "generated_at": "2026-12-27T22:59:03.915023+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-04",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "dfcbe9e2826ea7fafcb54ecec91020ed03654aefa6be9fdede4d2d188b09c6a6",
+        "opening_price": "174600",
+        "minimum_price": "173560",
+        "maximum_price": "175915",
+        "trade_average_price": "174774",
+        "last_price": "174200",
+        "trade_quantity": 14608,
+        "financial_instrument_quantity": 19939,
+        "national_financial_volume": "696967359",
+        "raw_values": {
+          "opening_price": "174600",
+          "minimum_price": "173560",
+          "maximum_price": "175915",
+          "trade_average_price": "174774",
+          "last_price": "174200",
+          "trade_quantity": "14,608",
+          "financial_instrument_quantity": "19,939",
+          "national_financial_volume": "696967359"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-05",
+      "status": "partial",
+      "records_returned": 0,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": null,
+      "opening_price": null,
+      "minimum_price": null,
+      "maximum_price": null,
+      "trade_average_price": null,
+      "last_price": null,
+      "trade_quantity": null,
+      "financial_instrument_quantity": null,
+      "national_financial_volume": null,
+      "source_payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "d8278e10-3ae8-4913-aa3c-ffa16d06f7a0"
+      ],
+      "warning_codes": [
+        "B3_BDI_NO_MATCH"
+      ],
+      "error_type": null,
+      "task_id": "888d5bf2-e084-430c-9d10-3d27bf953c36",
+      "generated_at": "2026-12-27T22:59:06.751744+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [
+        {
+          "code": "B3_BDI_NO_MATCH",
+          "message": "A BDI não retornou registro para a combinação de data, ticker e ISIN solicitada. Isso não comprova ausência de negociação.",
+          "severity": "warning",
+          "details": {
+            "trading_date": "2026-12-05",
+            "ticker": "WING27",
+            "isin": "BRBMEFWIN3Z9"
+          }
+        }
+      ],
+      "result": {
+        "trading_date": "2026-12-05",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "records_returned": 0,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8"
+      }
+    },
+    {
+      "trading_date": "2026-12-06",
+      "status": "partial",
+      "records_returned": 0,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": null,
+      "opening_price": null,
+      "minimum_price": null,
+      "maximum_price": null,
+      "trade_average_price": null,
+      "last_price": null,
+      "trade_quantity": null,
+      "financial_instrument_quantity": null,
+      "national_financial_volume": null,
+      "source_payload_sha256": "d4bba7bb2b950cbd278088b442ca6ed10da392d668e55d628f18571b8e83509b",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "18453fd0-7625-465a-86bf-b1fcb13da9b3"
+      ],
+      "warning_codes": [
+        "B3_BDI_NO_MATCH"
+      ],
+      "error_type": null,
+      "task_id": "d17ec847-3bea-495e-82c4-ff7a8a456218",
+      "generated_at": "2026-12-27T22:59:09.292543+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [
+        {
+          "code": "B3_BDI_NO_MATCH",
+          "message": "A BDI não retornou registro para a combinação de data, ticker e ISIN solicitada. Isso não comprova ausência de negociação.",
+          "severity": "warning",
+          "details": {
+            "trading_date": "2026-12-06",
+            "ticker": "WING27",
+            "isin": "BRBMEFWIN3Z9"
+          }
+        }
+      ],
+      "result": {
+        "trading_date": "2026-12-06",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "records_returned": 0,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "d4bba7bb2b950cbd278088b442ca6ed10da392d668e55d628f18571b8e83509b"
+      }
+    },
+    {
+      "trading_date": "2026-12-07",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "174375",
+      "minimum_price": "172200",
+      "maximum_price": "176205",
+      "trade_average_price": "174261",
+      "last_price": "172925",
+      "trade_quantity": 21072,
+      "financial_instrument_quantity": 25120,
+      "national_financial_volume": "875489523",
+      "source_payload_sha256": "2d7ec767862686afe9839a44b6b44bf1e959d384006b0c02a03be7580746ff1a",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "ee4be640-5dbc-46fa-9e9f-23cf41938d8e"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "0e34614e-9ccc-4fcb-8d18-9896d6daeccc",
+      "generated_at": "2026-12-27T22:59:11.904897+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-07",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "2d7ec767862686afe9839a44b6b44bf1e959d384006b0c02a03be7580746ff1a",
+        "opening_price": "174375",
+        "minimum_price": "172200",
+        "maximum_price": "176205",
+        "trade_average_price": "174261",
+        "last_price": "172925",
+        "trade_quantity": 21072,
+        "financial_instrument_quantity": 25120,
+        "national_financial_volume": "875489523",
+        "raw_values": {
+          "opening_price": "174375",
+          "minimum_price": "172200",
+          "maximum_price": "176205",
+          "trade_average_price": "174261",
+          "last_price": "172925",
+          "trade_quantity": "21,072",
+          "financial_instrument_quantity": "25,120",
+          "national_financial_volume": "875489523"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-08",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "172990",
+      "minimum_price": "170045",
+      "maximum_price": "173425",
+      "trade_average_price": "171178",
+      "last_price": "171485",
+      "trade_quantity": 21851,
+      "financial_instrument_quantity": 55057,
+      "national_financial_volume": "1884917700",
+      "source_payload_sha256": "1b1b074d4e653c74b16d1816dbbe9f1090487763d7b88d0bb0834aed98c4148d",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "c802edca-a64d-4946-b505-f3551a8e81e9"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "ccdced74-81ec-4fe5-aa39-2319d268be5a",
+      "generated_at": "2026-12-27T22:59:14.688555+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-08",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "1b1b074d4e653c74b16d1816dbbe9f1090487763d7b88d0bb0834aed98c4148d",
+        "opening_price": "172990",
+        "minimum_price": "170045",
+        "maximum_price": "173425",
+        "trade_average_price": "171178",
+        "last_price": "171485",
+        "trade_quantity": 21851,
+        "financial_instrument_quantity": 55057,
+        "national_financial_volume": "1884917700",
+        "raw_values": {
+          "opening_price": "172990",
+          "minimum_price": "170045",
+          "maximum_price": "173425",
+          "trade_average_price": "171178",
+          "last_price": "171485",
+          "trade_quantity": "21,851",
+          "financial_instrument_quantity": "55,057",
+          "national_financial_volume": "1884917700"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-09",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "171400",
+      "minimum_price": "170620",
+      "maximum_price": "173140",
+      "trade_average_price": "171807",
+      "last_price": "172095",
+      "trade_quantity": 25404,
+      "financial_instrument_quantity": 30838,
+      "national_financial_volume": "1059638403",
+      "source_payload_sha256": "7159c957114f6ec74a084e6b5542bce40a61165ff086a8b280272280646587f2",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "8644e9c7-a05d-4d9f-80d0-bd4715c5283f"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "e6e2b58f-c9b4-4c36-af4f-da2e9ef3fd03",
+      "generated_at": "2026-12-27T22:59:17.447528+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-09",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "7159c957114f6ec74a084e6b5542bce40a61165ff086a8b280272280646587f2",
+        "opening_price": "171400",
+        "minimum_price": "170620",
+        "maximum_price": "173140",
+        "trade_average_price": "171807",
+        "last_price": "172095",
+        "trade_quantity": 25404,
+        "financial_instrument_quantity": 30838,
+        "national_financial_volume": "1059638403",
+        "raw_values": {
+          "opening_price": "171400",
+          "minimum_price": "170620",
+          "maximum_price": "173140",
+          "trade_average_price": "171807",
+          "last_price": "172095",
+          "trade_quantity": "25,404",
+          "financial_instrument_quantity": "30,838",
+          "national_financial_volume": "1059638403"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-10",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "170700",
+      "minimum_price": "168265",
+      "maximum_price": "171165",
+      "trade_average_price": "169362",
+      "last_price": "168705",
+      "trade_quantity": 30026,
+      "financial_instrument_quantity": 39051,
+      "national_financial_volume": "1322752723",
+      "source_payload_sha256": "639162f27aeb005d95aeb38db2118c15adc2402679222f55ba327d2bec64d242",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "bec63f67-5026-4e69-a913-ff88b2f8e0dc"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "abd64b2e-f95c-41d9-9a96-1256f2d4721c",
+      "generated_at": "2026-12-27T22:59:20.152240+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-10",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "639162f27aeb005d95aeb38db2118c15adc2402679222f55ba327d2bec64d242",
+        "opening_price": "170700",
+        "minimum_price": "168265",
+        "maximum_price": "171165",
+        "trade_average_price": "169362",
+        "last_price": "168705",
+        "trade_quantity": 30026,
+        "financial_instrument_quantity": 39051,
+        "national_financial_volume": "1322752723",
+        "raw_values": {
+          "opening_price": "170700",
+          "minimum_price": "168265",
+          "maximum_price": "171165",
+          "trade_average_price": "169362",
+          "last_price": "168705",
+          "trade_quantity": "30,026",
+          "financial_instrument_quantity": "39,051",
+          "national_financial_volume": "1322752723"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-11",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "169065",
+      "minimum_price": "168325",
+      "maximum_price": "170500",
+      "trade_average_price": "169366",
+      "last_price": "168700",
+      "trade_quantity": 42024,
+      "financial_instrument_quantity": 49977,
+      "national_financial_volume": "1692885148",
+      "source_payload_sha256": "ceb8d96e244395730e24fd2282e396e883b14df66951e575936c81ded1bf1167",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "aa45b875-aff6-4132-a337-0299251e4753"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "b641b641-f733-43d2-8edf-9adc0eb87c15",
+      "generated_at": "2026-12-27T22:59:22.868071+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-11",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "ceb8d96e244395730e24fd2282e396e883b14df66951e575936c81ded1bf1167",
+        "opening_price": "169065",
+        "minimum_price": "168325",
+        "maximum_price": "170500",
+        "trade_average_price": "169366",
+        "last_price": "168700",
+        "trade_quantity": 42024,
+        "financial_instrument_quantity": 49977,
+        "national_financial_volume": "1692885148",
+        "raw_values": {
+          "opening_price": "169065",
+          "minimum_price": "168325",
+          "maximum_price": "170500",
+          "trade_average_price": "169366",
+          "last_price": "168700",
+          "trade_quantity": "42,024",
+          "financial_instrument_quantity": "49,977",
+          "national_financial_volume": "1692885148"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-12",
+      "status": "partial",
+      "records_returned": 0,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": null,
+      "opening_price": null,
+      "minimum_price": null,
+      "maximum_price": null,
+      "trade_average_price": null,
+      "last_price": null,
+      "trade_quantity": null,
+      "financial_instrument_quantity": null,
+      "national_financial_volume": null,
+      "source_payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "f1f6faa0-c2c1-4420-8477-600528d4256b"
+      ],
+      "warning_codes": [
+        "B3_BDI_NO_MATCH"
+      ],
+      "error_type": null,
+      "task_id": "57fbd9a6-9a8f-4a47-a69b-db9c65d755af",
+      "generated_at": "2026-12-27T22:59:25.545381+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [
+        {
+          "code": "B3_BDI_NO_MATCH",
+          "message": "A BDI não retornou registro para a combinação de data, ticker e ISIN solicitada. Isso não comprova ausência de negociação.",
+          "severity": "warning",
+          "details": {
+            "trading_date": "2026-12-12",
+            "ticker": "WING27",
+            "isin": "BRBMEFWIN3Z9"
+          }
+        }
+      ],
+      "result": {
+        "trading_date": "2026-12-12",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "records_returned": 0,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8"
+      }
+    },
+    {
+      "trading_date": "2026-12-13",
+      "status": "partial",
+      "records_returned": 0,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": null,
+      "opening_price": null,
+      "minimum_price": null,
+      "maximum_price": null,
+      "trade_average_price": null,
+      "last_price": null,
+      "trade_quantity": null,
+      "financial_instrument_quantity": null,
+      "national_financial_volume": null,
+      "source_payload_sha256": "d4bba7bb2b950cbd278088b442ca6ed10da392d668e55d628f18571b8e83509b",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "0b62ad35-1f2f-4b46-999a-30140b93ef25"
+      ],
+      "warning_codes": [
+        "B3_BDI_NO_MATCH"
+      ],
+      "error_type": null,
+      "task_id": "d514868d-d15b-4248-9368-99410a51b746",
+      "generated_at": "2026-12-27T22:59:27.909628+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [
+        {
+          "code": "B3_BDI_NO_MATCH",
+          "message": "A BDI não retornou registro para a combinação de data, ticker e ISIN solicitada. Isso não comprova ausência de negociação.",
+          "severity": "warning",
+          "details": {
+            "trading_date": "2026-12-13",
+            "ticker": "WING27",
+            "isin": "BRBMEFWIN3Z9"
+          }
+        }
+      ],
+      "result": {
+        "trading_date": "2026-12-13",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "records_returned": 0,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "d4bba7bb2b950cbd278088b442ca6ed10da392d668e55d628f18571b8e83509b"
+      }
+    },
+    {
+      "trading_date": "2026-12-14",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "169000",
+      "minimum_price": "166465",
+      "maximum_price": "169120",
+      "trade_average_price": "167318",
+      "last_price": "166900",
+      "trade_quantity": 113000,
+      "financial_instrument_quantity": 205978,
+      "national_financial_volume": "6892782925",
+      "source_payload_sha256": "ffad5d888b799749a9e891fb12b1e4fcb388174eff169f16d71d6b0416d03fbe",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "cdf38bcb-dad7-461f-a7b3-207018ca6cfd"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "70d7f996-b958-466f-b50a-e4669cb93e6c",
+      "generated_at": "2026-12-27T22:59:30.271127+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-14",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "ffad5d888b799749a9e891fb12b1e4fcb388174eff169f16d71d6b0416d03fbe",
+        "opening_price": "169000",
+        "minimum_price": "166465",
+        "maximum_price": "169120",
+        "trade_average_price": "167318",
+        "last_price": "166900",
+        "trade_quantity": 113000,
+        "financial_instrument_quantity": 205978,
+        "national_financial_volume": "6892782925",
+        "raw_values": {
+          "opening_price": "169000",
+          "minimum_price": "166465",
+          "maximum_price": "169120",
+          "trade_average_price": "167318",
+          "last_price": "166900",
+          "trade_quantity": "113,000",
+          "financial_instrument_quantity": "205,978",
+          "national_financial_volume": "6892782925"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-15",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "167000",
+      "minimum_price": "165610",
+      "maximum_price": "167910",
+      "trade_average_price": "166630",
+      "last_price": "165720",
+      "trade_quantity": 307950,
+      "financial_instrument_quantity": 658098,
+      "national_financial_volume": "21931833796",
+      "source_payload_sha256": "2a3563eb796e082b09378149dc4af9e350ffb244bd839cde19fe195aee2f0903",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "28e32da5-e0dd-44bb-b8a4-b914a7d9b40c"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "cedbf44b-43ce-43ba-a0fe-59f6c5193a54",
+      "generated_at": "2026-12-27T22:59:33.106111+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-15",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "2a3563eb796e082b09378149dc4af9e350ffb244bd839cde19fe195aee2f0903",
+        "opening_price": "167000",
+        "minimum_price": "165610",
+        "maximum_price": "167910",
+        "trade_average_price": "166630",
+        "last_price": "165720",
+        "trade_quantity": 307950,
+        "financial_instrument_quantity": 658098,
+        "national_financial_volume": "21931833796",
+        "raw_values": {
+          "opening_price": "167000",
+          "minimum_price": "165610",
+          "maximum_price": "167910",
+          "trade_average_price": "166630",
+          "last_price": "165720",
+          "trade_quantity": "307,950",
+          "financial_instrument_quantity": "658,098",
+          "national_financial_volume": "21931833796"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-16",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "165400",
+      "minimum_price": "164605",
+      "maximum_price": "167710",
+      "trade_average_price": "166111",
+      "last_price": "166600",
+      "trade_quantity": 5800391,
+      "financial_instrument_quantity": 18331157,
+      "national_financial_volume": "609003505016",
+      "source_payload_sha256": "b49eef4e9180650276ca70f2b6a0b3e62c814b081e74c181d922880e8661fdca",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "1af3413f-b3cd-46e7-8d43-64c9b2feba52"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "287ad042-7f15-4bb4-921b-ce14c0c530c2",
+      "generated_at": "2026-12-27T22:59:35.927110+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-16",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "b49eef4e9180650276ca70f2b6a0b3e62c814b081e74c181d922880e8661fdca",
+        "opening_price": "165400",
+        "minimum_price": "164605",
+        "maximum_price": "167710",
+        "trade_average_price": "166111",
+        "last_price": "166600",
+        "trade_quantity": 5800391,
+        "financial_instrument_quantity": 18331157,
+        "national_financial_volume": "609003505016",
+        "raw_values": {
+          "opening_price": "165400",
+          "minimum_price": "164605",
+          "maximum_price": "167710",
+          "trade_average_price": "166111",
+          "last_price": "166600",
+          "trade_quantity": "5,800,391",
+          "financial_instrument_quantity": "18,331,157",
+          "national_financial_volume": "609003505016"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-17",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "167525",
+      "minimum_price": "167080",
+      "maximum_price": "168950",
+      "trade_average_price": "168079",
+      "last_price": "167970",
+      "trade_quantity": 5189307,
+      "financial_instrument_quantity": 15716653,
+      "national_financial_volume": "528329595419",
+      "source_payload_sha256": "6997b91a8e91de0c1d83403eb1a63030cceb1300de1f756b5dd9a6ec86ca71fe",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "c533cd6a-09c9-47f7-b45c-d29ca26e32b7"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "a29a5fe6-bf87-4199-99b4-314c4447f1cf",
+      "generated_at": "2026-12-27T22:59:38.769232+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-17",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "6997b91a8e91de0c1d83403eb1a63030cceb1300de1f756b5dd9a6ec86ca71fe",
+        "opening_price": "167525",
+        "minimum_price": "167080",
+        "maximum_price": "168950",
+        "trade_average_price": "168079",
+        "last_price": "167970",
+        "trade_quantity": 5189307,
+        "financial_instrument_quantity": 15716653,
+        "national_financial_volume": "528329595419",
+        "raw_values": {
+          "opening_price": "167525",
+          "minimum_price": "167080",
+          "maximum_price": "168950",
+          "trade_average_price": "168079",
+          "last_price": "167970",
+          "trade_quantity": "5,189,307",
+          "financial_instrument_quantity": "15,716,653",
+          "national_financial_volume": "528329595419"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-18",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "167550",
+      "minimum_price": "166560",
+      "maximum_price": "168310",
+      "trade_average_price": "167464",
+      "last_price": "168005",
+      "trade_quantity": 4702249,
+      "financial_instrument_quantity": 14671300,
+      "national_financial_volume": "491384411991",
+      "source_payload_sha256": "941b344c163961bb59764b6684c882794d3774e3a11d6141c63bf7ccf623f4e7",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "57bf0310-002f-4eec-a235-a1ba78acf77d"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "34175c45-44ae-442f-b96e-1c62b9653579",
+      "generated_at": "2026-12-27T22:59:41.443768+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-18",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "941b344c163961bb59764b6684c882794d3774e3a11d6141c63bf7ccf623f4e7",
+        "opening_price": "167550",
+        "minimum_price": "166560",
+        "maximum_price": "168310",
+        "trade_average_price": "167464",
+        "last_price": "168005",
+        "trade_quantity": 4702249,
+        "financial_instrument_quantity": 14671300,
+        "national_financial_volume": "491384411991",
+        "raw_values": {
+          "opening_price": "167550",
+          "minimum_price": "166560",
+          "maximum_price": "168310",
+          "trade_average_price": "167464",
+          "last_price": "168005",
+          "trade_quantity": "4,702,249",
+          "financial_instrument_quantity": "14,671,300",
+          "national_financial_volume": "491384411991"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-19",
+      "status": "partial",
+      "records_returned": 0,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": null,
+      "opening_price": null,
+      "minimum_price": null,
+      "maximum_price": null,
+      "trade_average_price": null,
+      "last_price": null,
+      "trade_quantity": null,
+      "financial_instrument_quantity": null,
+      "national_financial_volume": null,
+      "source_payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "79303dc9-7892-4cab-955c-c37f501d9c4e"
+      ],
+      "warning_codes": [
+        "B3_BDI_NO_MATCH"
+      ],
+      "error_type": null,
+      "task_id": "67771e53-b64d-4251-9464-fdd92ec41b47",
+      "generated_at": "2026-12-27T22:59:44.102675+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [
+        {
+          "code": "B3_BDI_NO_MATCH",
+          "message": "A BDI não retornou registro para a combinação de data, ticker e ISIN solicitada. Isso não comprova ausência de negociação.",
+          "severity": "warning",
+          "details": {
+            "trading_date": "2026-12-19",
+            "ticker": "WING27",
+            "isin": "BRBMEFWIN3Z9"
+          }
+        }
+      ],
+      "result": {
+        "trading_date": "2026-12-19",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "records_returned": 0,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8"
+      }
+    },
+    {
+      "trading_date": "2026-12-20",
+      "status": "partial",
+      "records_returned": 0,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": null,
+      "opening_price": null,
+      "minimum_price": null,
+      "maximum_price": null,
+      "trade_average_price": null,
+      "last_price": null,
+      "trade_quantity": null,
+      "financial_instrument_quantity": null,
+      "national_financial_volume": null,
+      "source_payload_sha256": "d4bba7bb2b950cbd278088b442ca6ed10da392d668e55d628f18571b8e83509b",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "adf6a506-5fee-4bfa-93fa-f377aa6387b9"
+      ],
+      "warning_codes": [
+        "B3_BDI_NO_MATCH"
+      ],
+      "error_type": null,
+      "task_id": "3443b404-bbe1-4231-815c-a36f611faaac",
+      "generated_at": "2026-12-27T22:59:46.454542+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [
+        {
+          "code": "B3_BDI_NO_MATCH",
+          "message": "A BDI não retornou registro para a combinação de data, ticker e ISIN solicitada. Isso não comprova ausência de negociação.",
+          "severity": "warning",
+          "details": {
+            "trading_date": "2026-12-20",
+            "ticker": "WING27",
+            "isin": "BRBMEFWIN3Z9"
+          }
+        }
+      ],
+      "result": {
+        "trading_date": "2026-12-20",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "records_returned": 0,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "d4bba7bb2b950cbd278088b442ca6ed10da392d668e55d628f18571b8e83509b"
+      }
+    },
+    {
+      "trading_date": "2026-12-21",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "168120",
+      "minimum_price": "167110",
+      "maximum_price": "170880",
+      "trade_average_price": "169348",
+      "last_price": "170275",
+      "trade_quantity": 5007321,
+      "financial_instrument_quantity": 15685126,
+      "national_financial_volume": "531250497609",
+      "source_payload_sha256": "6eb84bf827ae67679cfb4f2101f862366b15ee8b9e5c3acc1ffaad1878aa1800",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "321ca9e4-52f8-445b-949c-cb3efe8f2afa"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "5c5338dd-8fcb-4fd6-8759-b91f3c33421b",
+      "generated_at": "2026-12-27T22:59:48.800361+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-21",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "6eb84bf827ae67679cfb4f2101f862366b15ee8b9e5c3acc1ffaad1878aa1800",
+        "opening_price": "168120",
+        "minimum_price": "167110",
+        "maximum_price": "170880",
+        "trade_average_price": "169348",
+        "last_price": "170275",
+        "trade_quantity": 5007321,
+        "financial_instrument_quantity": 15685126,
+        "national_financial_volume": "531250497609",
+        "raw_values": {
+          "opening_price": "168120",
+          "minimum_price": "167110",
+          "maximum_price": "170880",
+          "trade_average_price": "169348",
+          "last_price": "170275",
+          "trade_quantity": "5,007,321",
+          "financial_instrument_quantity": "15,685,126",
+          "national_financial_volume": "531250497609"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-22",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "169920",
+      "minimum_price": "167165",
+      "maximum_price": "170065",
+      "trade_average_price": "168053",
+      "last_price": "168065",
+      "trade_quantity": 5659213,
+      "financial_instrument_quantity": 17223151,
+      "national_financial_volume": "578881573582",
+      "source_payload_sha256": "94a768c06a115864143961b8fdfc5d87aebddc32a56af2be87a79d109be6cc5b",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "c789a9c4-348e-4faf-a3e0-a0456b9bae2c"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "6950f462-6623-4a5a-ad41-705b88591834",
+      "generated_at": "2026-12-27T22:59:51.534915+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-22",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "94a768c06a115864143961b8fdfc5d87aebddc32a56af2be87a79d109be6cc5b",
+        "opening_price": "169920",
+        "minimum_price": "167165",
+        "maximum_price": "170065",
+        "trade_average_price": "168053",
+        "last_price": "168065",
+        "trade_quantity": 5659213,
+        "financial_instrument_quantity": 17223151,
+        "national_financial_volume": "578881573582",
+        "raw_values": {
+          "opening_price": "169920",
+          "minimum_price": "167165",
+          "maximum_price": "170065",
+          "trade_average_price": "168053",
+          "last_price": "168065",
+          "trade_quantity": "5,659,213",
+          "financial_instrument_quantity": "17,223,151",
+          "national_financial_volume": "578881573582"
+        }
+      }
+    },
+    {
+      "trading_date": "2026-12-23",
+      "status": "success",
+      "records_returned": 1,
+      "ticker": "WING27",
+      "isin": "BRBMEFWIN3Z9",
+      "segment": "FINANCIAL",
+      "opening_price": "168370",
+      "minimum_price": "167810",
+      "maximum_price": "169880",
+      "trade_average_price": "168765",
+      "last_price": "169820",
+      "trade_quantity": 4455478,
+      "financial_instrument_quantity": 13108479,
+      "national_financial_volume": "442450811434",
+      "source_payload_sha256": "a32721e0e0a6744473901d0cd5fca26037f4d5035a94cee5448cf8955d290912",
+      "source_id": "1c62d93f-e753-41f0-b011-62778157dd17",
+      "evidence_ids": [
+        "e643b863-8b08-4400-8847-6ecb1221f6b2"
+      ],
+      "provenance_ids": [
+        "3479aae0-b1da-4aee-b416-25b22da54c1d"
+      ],
+      "warning_codes": [],
+      "error_type": null,
+      "task_id": "e6976c3e-7d8f-499f-a1ed-6a10eae11e02",
+      "generated_at": "2026-12-27T22:59:54.405898+00:00",
+      "data_quality": "unverified",
+      "data_as_of": null,
+      "warnings": [],
+      "result": {
+        "trading_date": "2026-12-23",
+        "ticker": "WING27",
+        "isin": "BRBMEFWIN3Z9",
+        "segment": "FINANCIAL",
+        "frequency": "daily",
+        "records_returned": 1,
+        "data_origin": "b3-bdi",
+        "table_name": "ConsolidatedTradesDerivatives",
+        "source_endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+        "source_payload_sha256": "a32721e0e0a6744473901d0cd5fca26037f4d5035a94cee5448cf8955d290912",
+        "opening_price": "168370",
+        "minimum_price": "167810",
+        "maximum_price": "169880",
+        "trade_average_price": "168765",
+        "last_price": "169820",
+        "trade_quantity": 4455478,
+        "financial_instrument_quantity": 13108479,
+        "national_financial_volume": "442450811434",
+        "raw_values": {
+          "opening_price": "168370",
+          "minimum_price": "167810",
+          "maximum_price": "169880",
+          "trade_average_price": "168765",
+          "last_price": "169820",
+          "trade_quantity": "4,455,478",
+          "financial_instrument_quantity": "13,108,479",
+          "national_financial_volume": "442450811434"
+        }
+      }
+    }
+  ]
+}
