@@ -197,9 +197,14 @@ def main() -> int:
                     digest = hashlib.sha256(raw).hexdigest()
                     rows = provider._decode_csv(raw)
                     inspected = inspect_rows(rows)
+                    content_status = (
+                        "CONTENT_SUCCESS" if rows else "EMPTY_RESPONSE"
+                    )
                     report = {
                         "trading_date": trading_date.isoformat(),
-                        "status": "SUCCESS",
+                        "transport_status": "TRANSPORT_SUCCESS",
+                        "content_status": content_status,
+                        "status": content_status,
                         "received_at": received_at.isoformat(),
                         "payload_sha256": digest,
                         **inspected,

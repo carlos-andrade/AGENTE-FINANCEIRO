@@ -6,6 +6,7 @@ import csv
 import hashlib
 import io
 import zipfile
+from enum import Enum
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Protocol
@@ -133,12 +134,22 @@ class B3BDIProviderMetadata(BaseModel):
         return self
 
 
+class B3BDIResponseStatus(str, Enum):
+    """Estado semântico do conteúdo retornado pela BDI."""
+
+    MATCH_FOUND = "MATCH_FOUND"
+    NO_MATCH = "NO_MATCH"
+    EMPTY_RESPONSE = "EMPTY_RESPONSE"
+
+
 class B3BDIQueryResponse(BaseModel):
-    """Resposta auditável de consulta, inclusive sem correspondência."""
+    """Resposta auditável; transporte e conteúdo possuem estados distintos."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     trade: B3BDIConsolidatedTrade | None
+    status: B3BDIResponseStatus
+    row_count: int = Field(ge=0)
     payload_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     received_at: datetime
     provenance: ProvenanceRecord
@@ -161,6 +172,14 @@ class B3BDIQueryResponse(BaseModel):
             raise ValueError(
                 "O timestamp da proveniência deve corresponder ao recebimento da resposta."
             )
+        if self.status == B3BDIResponseStatus.EMPTY_RESPONSE and self.row_count != 0:
+            raise ValueError("EMPTY_RESPONSE exige row_count igual a zero.")
+        if self.status == B3BDIResponseStatus.MATCH_FOUND:
+            if self.trade is None or self.row_count == 0:
+                raise ValueError("MATCH_FOUND exige registro e conteúdo não vazio.")
+        if self.status == B3BDIResponseStatus.NO_MATCH:
+            if self.trade is not None or self.row_count == 0:
+                raise ValueError("NO_MATCH exige conteúdo não vazio e sem registro.")
         if (
             self.trade is not None
             and self.trade.source_payload_sha256 != self.payload_sha256
@@ -348,12 +367,20 @@ class B3BDIConsolidatedTradesProvider:
             if matches
             else None
         )
+        if not rows:
+            status = B3BDIResponseStatus.EMPTY_RESPONSE
+        elif trade is not None:
+            status = B3BDIResponseStatus.MATCH_FOUND
+        else:
+            status = B3BDIResponseStatus.NO_MATCH
         provenance = self.create_provenance(
             payload_sha256=payload_sha256,
             received_at=received_at,
         )
         return B3BDIQueryResponse(
             trade=trade,
+            status=status,
+            row_count=len(rows),
             payload_sha256=payload_sha256,
             received_at=received_at,
             provenance=provenance,
