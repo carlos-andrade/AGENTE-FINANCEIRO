@@ -1,8 +1,8 @@
 {
   "manifest_version": "1.0.0",
-  "generated_at": "2026-12-28T00:33:20.058465+00:00",
-  "started_at": "2026-12-28T00:33:13.821231+00:00",
-  "finished_at": "2026-12-28T00:33:20.058465+00:00",
+  "generated_at": "2026-12-28T00:36:11.335116+00:00",
+  "started_at": "2026-12-28T00:36:05.108929+00:00",
+  "finished_at": "2026-12-28T00:36:11.335116+00:00",
   "read_only": true,
   "source": {
     "source_id": "e5be28d4-caac-576c-aa8b-75e3dd11458a",
@@ -90,31 +90,31 @@
       "trading_date": "2026-12-21",
       "status": "SUCCESS",
       "payload_sha256": "6eb84bf827ae67679cfb4f2101f862366b15ee8b9e5c3acc1ffaad1878aa1800",
-      "received_at": "2026-12-28T00:33:14.517289+00:00",
+      "received_at": "2026-12-28T00:36:05.721075+00:00",
       "rows_in_payload": 7699,
       "matched_contracts": [],
-      "evidence_id": "e2ef90f9-7bb4-486e-92e8-a84a644a19cf",
-      "provenance_id": "3603b736-f610-41f8-932a-744432e00518"
+      "evidence_id": "6bacc7c2-50b6-4757-b715-707b7e110c48",
+      "provenance_id": "6c9c7cf1-ebd3-4372-9d54-9f14dcc3bfc6"
     },
     {
       "trading_date": "2026-12-22",
       "status": "SUCCESS",
       "payload_sha256": "94a768c06a115864143961b8fdfc5d87aebddc32a56af2be87a79d109be6cc5b",
-      "received_at": "2026-12-28T00:33:17.187722+00:00",
+      "received_at": "2026-12-28T00:36:08.520508+00:00",
       "rows_in_payload": 7709,
       "matched_contracts": [],
-      "evidence_id": "e7802c38-72d7-402e-8b3b-7768b3d9413a",
-      "provenance_id": "352ae8d3-23fa-40ec-aa7e-2bb5b44b4032"
+      "evidence_id": "72474820-eeba-4b7e-b3a1-c6728d049bff",
+      "provenance_id": "1dd4ca33-365e-4304-af60-77348d3673f9"
     },
     {
       "trading_date": "2026-12-23",
       "status": "SUCCESS",
       "payload_sha256": "a32721e0e0a6744473901d0cd5fca26037f4d5035a94cee5448cf8955d290912",
-      "received_at": "2026-12-28T00:33:19.960301+00:00",
+      "received_at": "2026-12-28T00:36:11.236226+00:00",
       "rows_in_payload": 7712,
       "matched_contracts": [],
-      "evidence_id": "c3e7cdd9-fec6-47f2-9f32-d7927a0f5ff3",
-      "provenance_id": "c15a0ad3-5212-461d-8326-47493232b3d9"
+      "evidence_id": "fc70f3c5-dcb0-45c1-af59-59eb61b2f08d",
+      "provenance_id": "f0fced1f-dbcb-43cf-aa11-2dd570863dbf"
     }
   ]
 }
