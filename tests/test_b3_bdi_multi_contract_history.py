@@ -19,17 +19,22 @@ SCRIPT_PATH = (
     Path(__file__).resolve().parents[1]
     / "scripts"
     / "run_b3_bdi_multi_contract_history.py"
+)
 SPEC = importlib.util.spec_from_file_location(
     "b3_bdi_multi_contract_history",
     SCRIPT_PATH,
+)
 assert SPEC is not None
 assert SPEC.loader is not None
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
+
 CONTRACTS = MODULE.CONTRACTS
 dates_between = MODULE.dates_between
 make_evidence = MODULE.make_evidence
 stable_source_id = MODULE.stable_source_id
+
+
 def test_contract_universe_has_six_unique_ticker_isin_pairs() -> None:
     assert len(CONTRACTS) == 6
     assert len({item["ticker"] for item in CONTRACTS}) == 6
