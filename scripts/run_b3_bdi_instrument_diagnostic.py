@@ -8,7 +8,6 @@ Não altera dados, não envia ordens e não persiste payload bruto.
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import sys
 import time
