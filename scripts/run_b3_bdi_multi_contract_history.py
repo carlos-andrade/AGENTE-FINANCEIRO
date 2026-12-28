@@ -151,7 +151,11 @@ def serialize_trade(trade: Any, evidence_id: uuid.UUID,
         "opening_price": str(trade.opening_price) if trade.opening_price is not None else None,
         "minimum_price": str(trade.minimum_price) if trade.minimum_price is not None else None,
         "maximum_price": str(trade.maximum_price) if trade.maximum_price is not None else None,
-        "trade_average_price": str(trade.trade_average_price) if trade.trade_average_price is not None else None,
+        "trade_average_price": (
+            str(trade.trade_average_price)
+            if trade.trade_average_price is not None
+            else None
+        ),
         "last_price": str(trade.last_price) if trade.last_price is not None else None,
         "trade_quantity": trade.trade_quantity,
         "financial_instrument_quantity": trade.financial_instrument_quantity,
@@ -287,7 +291,10 @@ def main() -> int:
                             "error_type": type(exc).__name__,
                             "error": str(exc)[:500],
                         })
-                    print(f"[{index}/{len(dates)}] {trading_date} FAILED {type(exc).__name__}: {exc}")
+                    print(
+                        f"[{index}/{len(dates)}] {trading_date} FAILED "
+                        f"{type(exc).__name__}: {exc}"
+                    )
                 if index < len(dates) and args.delay_seconds:
                     time.sleep(args.delay_seconds)
     finally:
@@ -336,17 +343,32 @@ def main() -> int:
         "counts_by_contract": counts,
         "limitations": [
             "NO_MATCH não comprova ausência de pregão nem ausência de negociação.",
-            "ISINs são correspondências configuradas e devem ser confirmadas no cadastro B3 por data.",
-            "Payload bruto não é persistido; SHA-256 identifica os bytes recebidos, mas não autentica sozinho a origem.",
-            "A consulta em lote não percorre o OrchestratorService; é um executor de validação de aquisição.",
-            "Campos EOD não representam tape intradiário, agressor, Cumulative Delta, VWAP intradiário ou TWAP.",
+            (
+                "ISINs são correspondências configuradas e devem ser confirmadas "
+                "no cadastro B3 por data."
+            ),
+            (
+                "Payload bruto não é persistido; SHA-256 identifica os bytes recebidos, "
+                "mas não autentica sozinho a origem."
+            ),
+            (
+                "A consulta em lote não percorre o OrchestratorService; é um executor "
+                "de validação de aquisição."
+            ),
+            (
+                "Campos EOD não representam tape intradiário, agressor, Cumulative Delta, "
+                "VWAP intradiário ou TWAP."
+            ),
         ],
         "daily_audit": daily_audit,
         "records": records,
     }
     json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     manifest = {key: value for key, value in report.items() if key != "records"}
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    manifest_path.write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     total_failed = sum(item["status"] == "FAILED" for item in daily_audit)
     print("\nColeta concluída.")
     print(json.dumps(counts, ensure_ascii=False, indent=2))
