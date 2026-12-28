@@ -1,3 +1,4 @@
+
 """Modelos de domínio para dados de mercado B3."""
 
 from datetime import date
@@ -54,6 +55,8 @@ class B3OHLCVBar(B3DomainModel):
     low: Decimal = Field(gt=0)
     close: Decimal = Field(gt=0)
 
+    adjusted_close: Decimal | None = Field(default=None, gt=0)
+
     volume: Decimal = Field(ge=0)
     trades: int | None = Field(default=None, ge=0, strict=True)
 
@@ -62,11 +65,15 @@ class B3OHLCVBar(B3DomainModel):
         "high",
         "low",
         "close",
+        "adjusted_close",
         "volume",
     )
     @classmethod
-    def validate_finite_decimal(cls, value: Decimal) -> Decimal:
-        if not value.is_finite():
+    def validate_finite_decimal(
+        cls,
+        value: Decimal | None,
+    ) -> Decimal | None:
+        if value is not None and not value.is_finite():
             raise ValueError("O valor decimal deve ser finito.")
         return value
 
