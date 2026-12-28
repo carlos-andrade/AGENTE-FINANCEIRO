@@ -1,0 +1,447 @@
+{
+  "generated_at": "2026-12-28T00:54:56.824061+00:00",
+  "endpoint": "https://arquivos.b3.com.br/bdi/table/export/csv?lang=en-us",
+  "table": "ConsolidatedTradesDerivatives",
+  "configured_targets": [
+    {
+      "ticker": "WING26",
+      "isin": "BRBMEFWIN3K1"
+    },
+    {
+      "ticker": "WINJ26",
+      "isin": "BRBMEFWIN3N5"
+    },
+    {
+      "ticker": "WINM26",
+      "isin": "BRBMEFWIN3O3"
+    },
+    {
+      "ticker": "WINQ26",
+      "isin": "BRBMEFWIN3P0"
+    },
+    {
+      "ticker": "WINV26",
+      "isin": "BRBMEFWIN3Q8"
+    },
+    {
+      "ticker": "WINZ26",
+      "isin": "BRBMEFWIN3R6"
+    }
+  ],
+  "reports": [
+    {
+      "trading_date": "2026-01-15",
+      "status": "SUCCESS",
+      "received_at": "2026-12-28T00:54:46.011961+00:00",
+      "payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
+      "rows_in_payload": 0,
+      "header_names": [],
+      "distinct_ticker_count": 0,
+      "distinct_isin_count": 0,
+      "distinct_ticker_isin_pairs": 0,
+      "instruments": [],
+      "target_comparison": [
+        {
+          "ticker": "WING26",
+          "configured_isin": "BRBMEFWIN3K1",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINJ26",
+          "configured_isin": "BRBMEFWIN3N5",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINM26",
+          "configured_isin": "BRBMEFWIN3O3",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINQ26",
+          "configured_isin": "BRBMEFWIN3P0",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINV26",
+          "configured_isin": "BRBMEFWIN3Q8",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINZ26",
+          "configured_isin": "BRBMEFWIN3R6",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-03-16",
+      "status": "SUCCESS",
+      "received_at": "2026-12-28T00:54:48.146623+00:00",
+      "payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
+      "rows_in_payload": 0,
+      "header_names": [],
+      "distinct_ticker_count": 0,
+      "distinct_isin_count": 0,
+      "distinct_ticker_isin_pairs": 0,
+      "instruments": [],
+      "target_comparison": [
+        {
+          "ticker": "WING26",
+          "configured_isin": "BRBMEFWIN3K1",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINJ26",
+          "configured_isin": "BRBMEFWIN3N5",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINM26",
+          "configured_isin": "BRBMEFWIN3O3",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINQ26",
+          "configured_isin": "BRBMEFWIN3P0",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINV26",
+          "configured_isin": "BRBMEFWIN3Q8",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINZ26",
+          "configured_isin": "BRBMEFWIN3R6",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-05-15",
+      "status": "SUCCESS",
+      "received_at": "2026-12-28T00:54:50.425183+00:00",
+      "payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
+      "rows_in_payload": 0,
+      "header_names": [],
+      "distinct_ticker_count": 0,
+      "distinct_isin_count": 0,
+      "distinct_ticker_isin_pairs": 0,
+      "instruments": [],
+      "target_comparison": [
+        {
+          "ticker": "WING26",
+          "configured_isin": "BRBMEFWIN3K1",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINJ26",
+          "configured_isin": "BRBMEFWIN3N5",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINM26",
+          "configured_isin": "BRBMEFWIN3O3",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINQ26",
+          "configured_isin": "BRBMEFWIN3P0",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINV26",
+          "configured_isin": "BRBMEFWIN3Q8",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINZ26",
+          "configured_isin": "BRBMEFWIN3R6",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-07-15",
+      "status": "SUCCESS",
+      "received_at": "2026-12-28T00:54:52.551955+00:00",
+      "payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
+      "rows_in_payload": 0,
+      "header_names": [],
+      "distinct_ticker_count": 0,
+      "distinct_isin_count": 0,
+      "distinct_ticker_isin_pairs": 0,
+      "instruments": [],
+      "target_comparison": [
+        {
+          "ticker": "WING26",
+          "configured_isin": "BRBMEFWIN3K1",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINJ26",
+          "configured_isin": "BRBMEFWIN3N5",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINM26",
+          "configured_isin": "BRBMEFWIN3O3",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINQ26",
+          "configured_isin": "BRBMEFWIN3P0",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINV26",
+          "configured_isin": "BRBMEFWIN3Q8",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINZ26",
+          "configured_isin": "BRBMEFWIN3R6",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-09-15",
+      "status": "SUCCESS",
+      "received_at": "2026-12-28T00:54:54.685990+00:00",
+      "payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
+      "rows_in_payload": 0,
+      "header_names": [],
+      "distinct_ticker_count": 0,
+      "distinct_isin_count": 0,
+      "distinct_ticker_isin_pairs": 0,
+      "instruments": [],
+      "target_comparison": [
+        {
+          "ticker": "WING26",
+          "configured_isin": "BRBMEFWIN3K1",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINJ26",
+          "configured_isin": "BRBMEFWIN3N5",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINM26",
+          "configured_isin": "BRBMEFWIN3O3",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINQ26",
+          "configured_isin": "BRBMEFWIN3P0",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINV26",
+          "configured_isin": "BRBMEFWIN3Q8",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINZ26",
+          "configured_isin": "BRBMEFWIN3R6",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        }
+      ]
+    },
+    {
+      "trading_date": "2026-11-16",
+      "status": "SUCCESS",
+      "received_at": "2026-12-28T00:54:56.821552+00:00",
+      "payload_sha256": "41b586af6b330d9b8259fcc052e0e8c28a976d1b5e2b48321f66ed999ccef6d8",
+      "rows_in_payload": 0,
+      "header_names": [],
+      "distinct_ticker_count": 0,
+      "distinct_isin_count": 0,
+      "distinct_ticker_isin_pairs": 0,
+      "instruments": [],
+      "target_comparison": [
+        {
+          "ticker": "WING26",
+          "configured_isin": "BRBMEFWIN3K1",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINJ26",
+          "configured_isin": "BRBMEFWIN3N5",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINM26",
+          "configured_isin": "BRBMEFWIN3O3",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINQ26",
+          "configured_isin": "BRBMEFWIN3P0",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINV26",
+          "configured_isin": "BRBMEFWIN3Q8",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        },
+        {
+          "ticker": "WINZ26",
+          "configured_isin": "BRBMEFWIN3R6",
+          "exact_pair_rows": 0,
+          "ticker_rows_any_isin": 0,
+          "isin_rows_any_ticker": 0,
+          "observed_isins_for_ticker": [],
+          "observed_tickers_for_isin": []
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Diagnóstico identifica apenas os pares presentes no payload recebido.",
+    "Ticker ou ISIN isolado não certifica a identidade do instrumento.",
+    "NO_MATCH não comprova ausência de pregão nem ausência de negociação.",
+    "Payload bruto não é persistido; SHA-256 identifica os bytes recebidos."
+  ]
+}
