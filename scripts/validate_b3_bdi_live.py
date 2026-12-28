@@ -8,8 +8,8 @@ import sys
 from datetime import date
 
 from agente_financeiro.agents.b3.bdi import (
-    B3BDIQuery,
     B3BDIConsolidatedTradesProvider,
+    B3BDIQuery,
 )
 
 DEFAULT_DATE = "2026-12-23"
@@ -43,7 +43,7 @@ def main() -> int:
         print(f"Pregão: {query.trading_date}")
         print(f"Ticker: {query.ticker}")
         print(f"ISIN: {query.isin}")
-        print(f"Tabela: ConsolidatedTradesDerivatives")
+        print("Tabela: ConsolidatedTradesDerivatives")
 
         trade = provider.get_consolidated_trade(query)
 
