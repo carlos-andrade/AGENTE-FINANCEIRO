@@ -31,12 +31,18 @@ class B3BDIQuery(BaseModel):
     """Identifica uma consulta diária inequívoca na BDI."""
 
     model_config = ConfigDict(
-        extra="forbid", frozen=True, str_strip_whitespace=True)
+        extra="forbid",
+        frozen=True,
+        str_strip_whitespace=True,
+    )
 
     trading_date: date
     ticker: str = Field(min_length=4, max_length=16, pattern=r"^[A-Z0-9]+$")
-    isin: str = Field(min_length=12, max_length=12,
-                      pattern=r"^[A-Z]{2}[A-Z0-9]{10}$")
+    isin: str = Field(
+        min_length=12,
+        max_length=12,
+        pattern=r"^[A-Z]{2}[A-Z0-9]{10}$",
+    )
 
     @field_validator("ticker", "isin")
     @classmethod
@@ -48,7 +54,10 @@ class B3BDIConsolidatedTrade(BaseModel):
     """Registro consolidado EOD, sem reinterpretá-lo como OHLCV ou tape."""
 
     model_config = ConfigDict(
-        extra="forbid", frozen=True, str_strip_whitespace=True)
+        extra="forbid",
+        frozen=True,
+        str_strip_whitespace=True,
+    )
 
     trading_date: date
     ticker: str
@@ -166,25 +175,36 @@ class B3BDIQueryResponse(BaseModel):
 
     @model_validator(mode="after")
     def validate_response_provenance(self) -> B3BDIQueryResponse:
-        "Impede divergência entre payload, timestamp e proveniência."
+        """Impede divergência entre payload, timestamp e proveniência."""
+
         if self.provenance.payload_sha256 != self.payload_sha256:
             raise ValueError(
                 "O hash da proveniência deve corresponder ao payload da resposta."
             )
+
         if self.provenance.received_at != self.received_at:
             raise ValueError(
                 "O timestamp da proveniência deve corresponder ao recebimento da resposta."
             )
-        if self.status == B3BDIResponseStatus.EMPTY_RESPONSE and self.row_count != 0:
+
+        if (
+            self.status == B3BDIResponseStatus.EMPTY_RESPONSE
+            and self.row_count != 0
+        ):
             raise ValueError("EMPTY_RESPONSE exige row_count igual a zero.")
+
         if self.status == B3BDIResponseStatus.MATCH_FOUND:
             if self.trade is None or self.row_count == 0:
                 raise ValueError(
-                    "MATCH_FOUND exige registro e conteúdo não vazio.")
+                    "MATCH_FOUND exige registro e conteúdo não vazio."
+                )
+
         if self.status == B3BDIResponseStatus.NO_MATCH:
             if self.trade is not None or self.row_count == 0:
                 raise ValueError(
-                    "NO_MATCH exige conteúdo não vazio e sem registro.")
+                    "NO_MATCH exige conteúdo não vazio e sem registro."
+                )
+
         if (
             self.trade is not None
             and self.trade.source_payload_sha256 != self.payload_sha256
@@ -192,6 +212,7 @@ class B3BDIQueryResponse(BaseModel):
             raise ValueError(
                 "O hash do registro deve corresponder ao payload da resposta."
             )
+
         return self
 
 
@@ -223,7 +244,11 @@ def _clean(value: str | None) -> str | None:
         return None
 
     normalized = value.strip()
-    return normalized if normalized and normalized not in {"-", "—", "N/A"} else None
+    return (
+        normalized
+        if normalized and normalized not in {"-", "—", "N/A"}
+        else None
+    )
 
 
 def _decimal(value: str | None) -> Decimal | None:
@@ -319,6 +344,7 @@ class B3BDIConsolidatedTradesProvider:
             "Date": query.trading_date.isoformat(),
             "FinalDate": query.trading_date.isoformat(),
         }
+
         owns_client = self._client is None
         client = self._client or httpx.Client(timeout=self._timeout_seconds)
         body = bytearray()
@@ -334,24 +360,36 @@ class B3BDIConsolidatedTradesProvider:
                 },
             ) as response:
                 response.raise_for_status()
+
                 content_length = response.headers.get("content-length")
+
                 if content_length is not None:
                     try:
                         declared_length = int(content_length)
                     except ValueError as exc:
                         raise ValueError(
-                            "Content-Length inválido na resposta BDI.") from exc
-                    if declared_length < 0 or declared_length > self.MAX_RESPONSE_BYTES:
+                            "Content-Length inválido na resposta BDI."
+                        ) from exc
+
+                    if (
+                        declared_length < 0
+                        or declared_length > self.MAX_RESPONSE_BYTES
+                    ):
                         raise ValueError(
-                            "Resposta BDI excede o limite de tamanho configurado.")
+                            "Resposta BDI excede o limite de tamanho configurado."
+                        )
 
                 for chunk in response.iter_bytes(chunk_size=1024 * 1024):
                     if not chunk:
                         continue
+
                     if len(body) + len(chunk) > self.MAX_RESPONSE_BYTES:
                         raise ValueError(
-                            "Resposta BDI excede o limite de tamanho configurado.")
+                            "Resposta BDI excede o limite de tamanho configurado."
+                        )
+
                     body.extend(chunk)
+
         finally:
             if owns_client:
                 client.close()
@@ -360,33 +398,50 @@ class B3BDIConsolidatedTradesProvider:
         received_at = datetime.now(UTC)
         rows = self._decode_csv(raw)
         payload_sha256 = hashlib.sha256(raw).hexdigest()
+
         matches = [
             row
             for row in rows
-            if self._header_value(row, "Ticker symbol", "Ticker", "Codigo", "Código")
-            == query.ticker
-            and self._header_value(row, "ISIN code", "ISIN") == query.isin
+            if (
+                self._header_value(
+                    row,
+                    "Ticker symbol",
+                    "Ticker",
+                    "Codigo",
+                    "Código",
+                )
+                == query.ticker
+                and self._header_value(row, "ISIN code", "ISIN") == query.isin
+            )
         ]
+
         if len(matches) > 1:
             raise ValueError(
-                "BDI retornou mais de uma linha para o mesmo ticker/ISIN/data.")
+                "BDI retornou mais de uma linha para o mesmo ticker/ISIN/data."
+            )
 
         trade = (
-            self._build_record(matches[0], query=query,
-                               payload_sha256=payload_sha256)
+            self._build_record(
+                matches[0],
+                query=query,
+                payload_sha256=payload_sha256,
+            )
             if matches
             else None
         )
+
         if not rows:
             status = B3BDIResponseStatus.EMPTY_RESPONSE
         elif trade is not None:
             status = B3BDIResponseStatus.MATCH_FOUND
         else:
             status = B3BDIResponseStatus.NO_MATCH
+
         provenance = self.create_provenance(
             payload_sha256=payload_sha256,
             received_at=received_at,
         )
+
         return B3BDIQueryResponse(
             trade=trade,
             status=status,
@@ -417,35 +472,61 @@ class B3BDIConsolidatedTradesProvider:
         if zipfile.is_zipfile(io.BytesIO(raw)):
             with zipfile.ZipFile(io.BytesIO(raw)) as archive:
                 infos = archive.infolist()
+
                 if len(infos) > 10:
                     raise ValueError("ZIP BDI contém membros em excesso.")
+
                 members = [
-                    info for info in infos if info.filename.lower().endswith(".csv")]
+                    info
+                    for info in infos
+                    if info.filename.lower().endswith(".csv")
+                ]
+
                 if len(members) != 1:
                     raise ValueError("ZIP BDI não contém exatamente um CSV.")
+
                 info = members[0]
-                if info.file_size > B3BDIConsolidatedTradesProvider.MAX_UNCOMPRESSED_BYTES:
+
+                if (
+                    info.file_size
+                    > B3BDIConsolidatedTradesProvider.MAX_UNCOMPRESSED_BYTES
+                ):
                     raise ValueError(
-                        "CSV descompactado excede o limite configurado.")
+                        "CSV descompactado excede o limite configurado."
+                    )
+
                 if info.compress_size == 0 and info.file_size > 0:
                     raise ValueError(
-                        "ZIP BDI possui tamanho comprimido inválido.")
-                if info.compress_size and info.file_size / info.compress_size > 200:
+                        "ZIP BDI possui tamanho comprimido inválido."
+                    )
+
+                if (
+                    info.compress_size
+                    and info.file_size / info.compress_size > 200
+                ):
                     raise ValueError(
-                        "ZIP BDI excede a razão de expansão permitida.")
+                        "ZIP BDI excede a razão de expansão permitida."
+                    )
+
                 extracted = bytearray()
+
                 with archive.open(info, "r") as member:
                     while True:
                         chunk = member.read(1024 * 1024)
+
                         if not chunk:
                             break
+
                         if (
                             len(extracted) + len(chunk)
                             > B3BDIConsolidatedTradesProvider.MAX_UNCOMPRESSED_BYTES
                         ):
                             raise ValueError(
-                                "CSV descompactado excede o limite configurado.")
+                                "CSV descompactado excede o limite configurado."
+                            )
+
                         extracted.extend(chunk)
+
                 content = bytes(extracted)
 
         try:
@@ -453,7 +534,11 @@ class B3BDIConsolidatedTradesProvider:
         except UnicodeDecodeError:
             text = content.decode("iso-8859-1")
 
-        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        lines = [
+            line.strip()
+            for line in text.splitlines()
+            if line.strip()
+        ]
 
         if not lines:
             raise ValueError("CSV BDI sem conteúdo.")
@@ -469,7 +554,8 @@ class B3BDIConsolidatedTradesProvider:
 
         if header_index is None:
             raise ValueError(
-                "Schema CSV BDI incompatível: cabeçalho de ticker/ISIN ausente.")
+                "Schema CSV BDI incompatível: cabeçalho de ticker/ISIN ausente."
+            )
 
         data_lines = lines[header_index:]
 
@@ -495,12 +581,17 @@ class B3BDIConsolidatedTradesProvider:
             raise ValueError("CSV BDI sem cabeçalho válido.")
 
         required_headers = {"ticker symbol", "isin code"}
-        actual_headers = {header.strip().casefold()
-                          for header in reader.fieldnames if header}
+
+        actual_headers = {
+            header.strip().casefold()
+            for header in reader.fieldnames
+            if header
+        }
 
         if not required_headers.issubset(actual_headers):
             raise ValueError(
-                "Schema CSV BDI incompatível: colunas de ticker/ISIN ausentes.")
+                "Schema CSV BDI incompatível: colunas de ticker/ISIN ausentes."
+            )
 
         rows = [dict(row) for row in reader]
 
@@ -508,8 +599,10 @@ class B3BDIConsolidatedTradesProvider:
             return []
 
         if len(rows) == 1:
-            values = [str(value or "").strip().casefold()
-                      for value in rows[0].values()]
+            values = [
+                str(value or "").strip().casefold()
+                for value in rows[0].values()
+            ]
 
             if any(
                 value
@@ -525,9 +618,13 @@ class B3BDIConsolidatedTradesProvider:
         return rows
 
     @staticmethod
-    def _header_value(row: dict[str, str], *names: str) -> str | None:
+    def _header_value(
+        row: dict[str, str],
+        *names: str,
+    ) -> str | None:
         normalized = {
-            str(key).strip().casefold(): (value or "").strip().upper() for key, value in row.items()
+            str(key).strip().casefold(): (value or "").strip().upper()
+            for key, value in row.items()
         }
 
         for name in names:
@@ -565,8 +662,10 @@ class B3BDIConsolidatedTradesProvider:
             "last_sell_order": "Last sell order",
         }
 
-        values = {field: _decimal(row.get(column))
-                  for field, column in numeric_fields.items()}
+        values = {
+            field: _decimal(row.get(column))
+            for field, column in numeric_fields.items()
+        }
 
         return B3BDIConsolidatedTrade(
             trading_date=query.trading_date,
@@ -580,23 +679,31 @@ class B3BDIConsolidatedTradesProvider:
             last_price_raw=raw("Last price"),
             adjusted_quote_raw=raw("Adjusted quote"),
             adjusted_quote_tax_raw=raw("Adjusted quote tax"),
-            previous_adjusted_quote_tax_raw=raw("Previous adjusted quote tax"),
+            previous_adjusted_quote_tax_raw=raw(
+                "Previous adjusted quote tax"
+            ),
             reference_price_raw=raw("Reference price"),
             variation_raw=raw("Variation"),
             settlement_value_per_contract_raw=raw(
-                "Settlement value per contract (R$)"),
+                "Settlement value per contract (R$)"
+            ),
             last_buy_order_raw=raw("Last buy order"),
             last_sell_order_raw=raw("Last sell order"),
             trade_quantity_raw=raw("Trade quantity"),
             financial_instrument_quantity_raw=raw(
-                "Financial instrument quantity"),
-            national_financial_volume_raw=raw("National financial volume"),
+                "Financial instrument quantity"
+            ),
+            national_financial_volume_raw=raw(
+                "National financial volume"
+            ),
             **values,
             trade_quantity=_integer(row.get("Trade quantity")),
             financial_instrument_quantity=_integer(
-                row.get("Financial instrument quantity")),
+                row.get("Financial instrument quantity")
+            ),
             national_financial_volume=_decimal(
-                row.get("National financial volume")),
+                row.get("National financial volume")
+            ),
             source_payload_sha256=payload_sha256,
         )
 
