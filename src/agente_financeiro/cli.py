@@ -19,7 +19,6 @@ from agente_financeiro.runtime import (
     build_runtime,
 )
 
-
 LOGGER = logging.getLogger("agente_financeiro")
 
 
