@@ -6,9 +6,9 @@ import csv
 import hashlib
 import io
 import zipfile
-from enum import Enum
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
+from enum import StrEnum
 from typing import Protocol
 
 import httpx
@@ -137,7 +137,7 @@ class B3BDIProviderMetadata(BaseModel):
         return self
 
 
-class B3BDIResponseStatus(str, Enum):
+class B3BDIResponseStatus(StrEnum):
     """Estado semântico do conteúdo retornado pela BDI."""
 
     MATCH_FOUND = "MATCH_FOUND"
