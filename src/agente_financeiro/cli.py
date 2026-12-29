@@ -1,4 +1,3 @@
-
 """Interface de linha de comando do AGENTE FINANCEIRO."""
 
 import argparse
@@ -141,7 +140,9 @@ def run_doctor() -> int:
             )
         )
 
-        LOGGER.exception("Falha ao verificar a composição do runtime.")
+        LOGGER.exception(
+            "Falha ao verificar a composição do runtime."
+        )
 
     for description, successful, detail in checks:
         status = "OK" if successful else "FALHA"
@@ -257,8 +258,13 @@ def run_b3_demo() -> int:
         return 1
 
     if result.result is None or result.result.get("is_synthetic") is not True:
-        print("\nFALHA DE INTEGRIDADE: a origem sintética não foi confirmada.")
-        LOGGER.error("Resultado B3 sem confirmação de origem sintética.")
+        print(
+            "\nFALHA DE INTEGRIDADE: "
+            "a origem sintética não foi confirmada."
+        )
+        LOGGER.error(
+            "Resultado B3 sem confirmação de origem sintética."
+        )
         return 1
 
     print("\n=== RESULTADO SINTÉTICO ===")

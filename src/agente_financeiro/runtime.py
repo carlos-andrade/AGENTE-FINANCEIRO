@@ -1,4 +1,3 @@
-
 """Composição inicial do runtime operacional do AGENTE FINANCEIRO."""
 
 from dataclasses import dataclass

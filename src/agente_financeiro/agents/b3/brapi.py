@@ -5,13 +5,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from agente_financeiro.agents.b3.providers import B3OHLCVProviderResult
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 
 from brapi import Brapi
 
+from agente_financeiro.agents.b3.providers import B3OHLCVProviderResult
 from agente_financeiro.agents.b3.models import (
     B3MarketQuery,
     B3OHLCVBar,
