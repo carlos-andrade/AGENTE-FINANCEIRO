@@ -242,7 +242,7 @@ class B3MarketAgent:
             }
 
             if provider_details is not None:
-                result_data["provider_details"] = provider_details
+                result_data.update(provider_details)
 
             return TaskResult(
                 task_id=request.task_id,

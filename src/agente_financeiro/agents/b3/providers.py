@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Protocol
+from agente_financeiro.core.enums import SourceTier
 
 from agente_financeiro.agents.b3.models import (
     B3OHLCVBar,
