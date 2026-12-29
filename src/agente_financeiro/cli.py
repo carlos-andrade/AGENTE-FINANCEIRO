@@ -598,15 +598,22 @@ def _interactive_menu() -> int:
             run_b3_demo()
 
         elif option == "4":
-            symbol = input("Informe o símbolo B3: ").strip()
-            history_range = (
-                input("Janela histórica [1y]: ").strip() or "1y"
-            )
+            try:
+                symbol = input("Informe o símbolo B3: ").strip()
+                history_range = (
+                    input("Janela histórica [1y]: ").strip() or "1y"
+                )
 
-            if history_range not in BRAPI_RANGES:
-                print("Janela histórica não suportada.")
-            elif not symbol:
+            except EOFError:
+                print("\nEntrada encerrada.")
+                return 0
+
+            if not symbol:
                 print("O símbolo não pode ser vazio.")
+
+            elif history_range not in BRAPI_RANGES:
+                print("Janela histórica não suportada.")
+
             else:
                 run_b3_history(
                     symbol=symbol,
