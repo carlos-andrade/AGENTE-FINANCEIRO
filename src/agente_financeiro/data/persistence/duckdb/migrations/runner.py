@@ -1,3 +1,4 @@
+
 """Execução controlada e verificável de migrations DuckDB."""
 
 from __future__ import annotations
@@ -137,9 +138,17 @@ def apply_migrations(
     """
 
     if migrations is None:
-        from .versions.v0001_initial_schema import MIGRATION
+        from .versions.v0001_initial_schema import (
+            MIGRATION as initial_migration,
+        )
+        from .versions.v0002_schema_alignment import (
+            MIGRATION as alignment_migration,
+        )
 
-        migrations = (MIGRATION,)
+        migrations = (
+            initial_migration,
+            alignment_migration,
+        )
 
     ordered = _validate_migration_set(migrations)
 
