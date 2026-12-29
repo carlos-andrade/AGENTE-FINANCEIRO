@@ -137,9 +137,7 @@ def apply_migrations(
     """
 
     if migrations is None:
-        from agente_financeiro.data.persistence.duckdb.migrations.versions.v0001_initial_schema import (
-            MIGRATION,
-        )
+        from .versions.v0001_initial_schema import MIGRATION
 
         migrations = (MIGRATION,)
 
