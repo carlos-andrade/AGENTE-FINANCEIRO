@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from dataclasses import dataclass
+from agente_financeiro.agents.b3.providers import B3OHLCVProviderResult
 from datetime import UTC, date, datetime
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
@@ -61,22 +61,6 @@ class BrapiOHLCVProviderError(RuntimeError):
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
-
-
-@dataclass(frozen=True, slots=True)
-class B3OHLCVProviderResult:
-    """Resultado imutável de uma consulta OHLCV externa."""
-
-    bars: tuple[B3OHLCVBar, ...]
-    evidence: EvidenceRecord
-    provenance: ProvenanceRecord
-    received_at: datetime
-    request_uri: str
-    payload_sha256: str
-    price_basis: str
-    interval: str
-    used_range: str | None
-
 
 class BrapiOHLCVProvider:
     """Consulta histórico diário de ações pela API brapi.

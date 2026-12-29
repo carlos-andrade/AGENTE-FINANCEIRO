@@ -1,3 +1,4 @@
+
 """Agentes especializados no domínio B3."""
 
 from agente_financeiro.agents.b3.agent import (
@@ -21,6 +22,8 @@ from agente_financeiro.agents.b3.models import (
 )
 from agente_financeiro.agents.b3.providers import (
     B3OHLCVProvider,
+    B3OHLCVProviderResult,
+    B3OHLCVResultProvider,
     FixtureOHLCVProvider,
 )
 
@@ -32,12 +35,14 @@ __all__ = [
     "B3BDIConsolidatedTrade",
     "B3BDIConsolidatedTradesProvider",
     "B3BDIProviderMetadata",
-    "B3BDIQueryResponse",
     "B3BDIProviderProtocol",
     "B3BDIQuery",
+    "B3BDIQueryResponse",
     "B3MarketAgent",
     "B3MarketQuery",
     "B3OHLCVBar",
     "B3OHLCVProvider",
+    "B3OHLCVProviderResult",
+    "B3OHLCVResultProvider",
     "FixtureOHLCVProvider",
 ]
