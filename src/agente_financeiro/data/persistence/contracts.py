@@ -1,9 +1,15 @@
+
 """Interfaces independentes para os componentes de persistência."""
 
 from collections.abc import Sequence
 from typing import Protocol
 from uuid import UUID
 
+from agente_financeiro.core.evidence import (
+    EvidenceRecord,
+    ProvenanceRecord,
+    SourceReference,
+)
 from agente_financeiro.data.persistence.models import (
     CollectionRun,
     OHLCVObservation,
@@ -33,11 +39,38 @@ class RawPayloadRepository(Protocol):
     def add(self, payload: RawPayloadRecord) -> None:
         """Registra metadados sem permitir sobrescrita."""
 
-    def get(
-        self,
-        payload_sha256: str,
-    ) -> RawPayloadRecord | None:
+    def get(self, payload_sha256: str) -> RawPayloadRecord | None:
         """Recupera metadados pelo SHA-256."""
+
+
+class SourceRepository(Protocol):
+    """Contrato para persistência de fontes."""
+
+    def add(self, source: SourceReference) -> None:
+        """Registra uma fonte."""
+
+    def get(self, source_id: UUID) -> SourceReference | None:
+        """Recupera uma fonte pelo identificador."""
+
+
+class EvidenceRepository(Protocol):
+    """Contrato para persistência de evidências."""
+
+    def add(self, evidence: EvidenceRecord) -> None:
+        """Registra uma evidência."""
+
+    def get(self, evidence_id: UUID) -> EvidenceRecord | None:
+        """Recupera uma evidência pelo identificador."""
+
+
+class ProvenanceRepository(Protocol):
+    """Contrato para persistência de proveniência."""
+
+    def add(self, provenance: ProvenanceRecord) -> None:
+        """Registra proveniência e seus relacionamentos."""
+
+    def get(self, provenance_id: UUID) -> ProvenanceRecord | None:
+        """Recupera proveniência e seus relacionamentos."""
 
 
 class CollectionRepository(Protocol):
@@ -89,6 +122,11 @@ class QualityAssessmentRepository(Protocol):
 
 class UnitOfWork(Protocol):
     """Contrato para coordenar operações transacionais."""
+
+    raw_payloads: RawPayloadRepository
+    sources: SourceRepository
+    evidences: EvidenceRepository
+    provenances: ProvenanceRepository
 
     collections: CollectionRepository
     observations: ObservationRepository
