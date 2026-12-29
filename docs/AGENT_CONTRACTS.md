@@ -8,7 +8,7 @@
 
 ---
 
-## 1. Objetivo 
+## 1. Objetivo
 
 Definir o padrão tipado de comunicação entre os componentes do AGENTE FINANCEIRO, estabelecendo envelopes consistentes para solicitação e retorno de tarefas.
 
