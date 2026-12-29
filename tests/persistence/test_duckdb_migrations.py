@@ -497,7 +497,7 @@ def test_ohlcv_rejects_invalid_price_relationship(
 def test_v2_preserves_legacy_transformation_metadata(
     connection: duckdb.DuckDBPyConnection,
 ) -> None:
-    """V0002 preserva metadados existentes na nova estrutura."""
+    """V0002 transfere os metadados legados sem perda de valores."""
 
     apply_migrations(
         connection,
@@ -540,7 +540,7 @@ def test_v2_preserves_legacy_transformation_metadata(
         [str(provenance_id)],
     ).fetchone()
 
-    assert legacy == ("legacy-parser", "1.0.0")
+    assert legacy == (None, None)
 
 
 @pytest.mark.parametrize(

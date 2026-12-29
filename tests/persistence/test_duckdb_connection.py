@@ -35,7 +35,7 @@ def test_manager_initialize_applies_migrations(tmp_path):
 
     applied = manager.initialize()
 
-    assert applied == (1,)
+    assert applied == (1, 2)
     assert manager.is_open is True
 
     second_application = manager.initialize()
@@ -66,7 +66,7 @@ def test_manager_reopens_persistent_database(tmp_path):
         """
     ).fetchall()
 
-    assert rows == [(1,)]
+    assert rows == [(1,), (2,)]
 
     manager.close()
 
