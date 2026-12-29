@@ -1,11 +1,12 @@
 """Motor determinístico de qualidade para séries OHLCV."""
 
+from __future__ import annotations
+
 from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
-from agente_financeiro.agents.b3.models import B3OHLCVBar
 from agente_financeiro.core.enums import DataQuality
 from agente_financeiro.data.quality.models import (
     QualityFinding,
@@ -13,6 +14,9 @@ from agente_financeiro.data.quality.models import (
     QualityFindingSeverity,
     QualityReport,
 )
+
+if TYPE_CHECKING:
+    from agente_financeiro.agents.b3.models import B3OHLCVBar
 
 
 class OHLCVQualityEngine:
@@ -82,8 +86,6 @@ class OHLCVQualityEngine:
         if has_errors:
             quality = DataQuality.INVALID
         else:
-            # Sem calendário B3 validado, a ausência de erros estruturais
-            # não autoriza classificar a série como plenamente VALID.
             quality = DataQuality.UNVERIFIED
 
         return QualityReport(
