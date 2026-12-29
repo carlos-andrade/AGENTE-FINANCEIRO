@@ -13,7 +13,7 @@ from agente_financeiro.data.persistence.models import (
 
 
 class RawPayloadStore(Protocol):
-    """Contrato para armazenamento de payloads brutos."""
+    """Contrato para armazenamento físico de payloads brutos."""
 
     def store(
         self,
@@ -25,6 +25,19 @@ class RawPayloadStore(Protocol):
 
     def read(self, payload_sha256: str) -> bytes:
         """Recupera o conteúdo pelo hash SHA-256."""
+
+
+class RawPayloadRepository(Protocol):
+    """Contrato para persistência dos metadados de payloads."""
+
+    def add(self, payload: RawPayloadRecord) -> None:
+        """Registra metadados sem permitir sobrescrita."""
+
+    def get(
+        self,
+        payload_sha256: str,
+    ) -> RawPayloadRecord | None:
+        """Recupera metadados pelo SHA-256."""
 
 
 class CollectionRepository(Protocol):
