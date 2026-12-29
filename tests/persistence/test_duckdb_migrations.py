@@ -2,7 +2,7 @@
 """Testes de criação, integridade e versionamento do schema DuckDB."""
 
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import duckdb
 import pytest
@@ -33,7 +33,7 @@ def insert_source(
     connection: duckdb.DuckDBPyConnection,
     *,
     namespace: str = "test",
-) -> object:
+) -> UUID:
     """Insere e retorna o identificador de uma fonte válida."""
 
     source_id = uuid4()
@@ -64,10 +64,10 @@ def insert_source(
 def insert_provenance(
     connection: duckdb.DuckDBPyConnection,
     *,
-    source_id: object,
+    source_id: UUID,
     transformation_name: str | None = None,
     transformation_version: str | None = None,
-) -> object:
+) -> UUID:
     """Insere um registro de proveniência válido na V0001."""
 
     provenance_id = uuid4()
