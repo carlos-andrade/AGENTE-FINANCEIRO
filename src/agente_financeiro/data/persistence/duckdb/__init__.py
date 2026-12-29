@@ -8,9 +8,15 @@ from agente_financeiro.data.persistence.duckdb.migrations.runner import (
     MigrationError,
     apply_migrations,
 )
+from agente_financeiro.data.persistence.duckdb.unit_of_work import (
+    DuckDBRepositoryBundle,
+    DuckDBUnitOfWork,
+)
 
 __all__ = [
     "DuckDBConnectionManager",
+    "DuckDBRepositoryBundle",
+    "DuckDBUnitOfWork",
     "Migration",
     "MigrationError",
     "apply_migrations",
