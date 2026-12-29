@@ -1,4 +1,3 @@
-
 """Modelos de domínio para dados de mercado B3."""
 
 from datetime import date
@@ -38,6 +37,16 @@ class B3MarketQuery(B3DomainModel):
         pattern=r"^[A-Z0-9]+$",
     )
 
+    @field_validator("symbol", mode="before")
+    @classmethod
+    def normalize_symbol(cls, value: object) -> object:
+        """Normaliza o símbolo antes das restrições do campo."""
+
+        if isinstance(value, str):
+            return value.upper()
+
+        return value
+
 
 class B3OHLCVBar(B3DomainModel):
     """Barra OHLCV diária com precisão decimal."""
@@ -59,6 +68,16 @@ class B3OHLCVBar(B3DomainModel):
 
     volume: Decimal = Field(ge=0)
     trades: int | None = Field(default=None, ge=0, strict=True)
+
+    @field_validator("symbol", mode="before")
+    @classmethod
+    def normalize_symbol(cls, value: object) -> object:
+        """Normaliza o símbolo antes das restrições do campo."""
+
+        if isinstance(value, str):
+            return value.upper()
+
+        return value
 
     @field_validator(
         "open",

@@ -21,7 +21,6 @@ from agente_financeiro.data.quality.models import (
     QualityFindingSeverity,
 )
 
-
 # ---------------------------------------------------------------------------
 # Dados auxiliares
 # ---------------------------------------------------------------------------

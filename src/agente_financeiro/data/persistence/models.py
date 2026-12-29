@@ -43,6 +43,15 @@ def normalize_persistence_datetime(value: datetime) -> datetime:
     return value.astimezone(UTC)
 
 
+def normalize_symbol(value: object) -> object:
+    """Normaliza símbolos textuais antes das restrições do Pydantic."""
+
+    if isinstance(value, str):
+        return value.upper()
+
+    return value
+
+
 class CollectionStatus(StrEnum):
     """Estados do ciclo de vida de uma coleta."""
 
@@ -120,6 +129,13 @@ class CollectionRun(PersistenceModel):
     error_code: str | None = Field(default=None, max_length=64)
     error_message: str | None = Field(default=None, max_length=2000)
 
+    @field_validator("symbol", mode="before")
+    @classmethod
+    def normalize_collection_symbol(cls, value: object) -> object:
+        """Normaliza o símbolo antes da validação do padrão."""
+
+        return normalize_symbol(value)
+
     @field_validator("payload_sha256")
     @classmethod
     def validate_payload_hash(cls, value: str | None) -> str | None:
@@ -139,13 +155,6 @@ class CollectionRun(PersistenceModel):
             return None
 
         return normalize_persistence_datetime(value)
-
-    @field_validator("symbol")
-    @classmethod
-    def normalize_symbol(cls, value: str) -> str:
-        """Normaliza o símbolo do instrumento."""
-
-        return value.upper()
 
     @model_validator(mode="after")
     def validate_collection_consistency(self) -> "CollectionRun":
@@ -223,6 +232,13 @@ class OHLCVObservation(PersistenceModel):
     price_basis: str = Field(min_length=1, max_length=128)
     ordinal: int = Field(ge=0)
 
+    @field_validator("symbol", mode="before")
+    @classmethod
+    def normalize_observation_symbol(cls, value: object) -> object:
+        """Normaliza o símbolo antes da validação do padrão."""
+
+        return normalize_symbol(value)
+
     @field_validator(
         "open",
         "high",
@@ -242,13 +258,6 @@ class OHLCVObservation(PersistenceModel):
             raise ValueError("O valor decimal deve ser finito.")
 
         return value
-
-    @field_validator("symbol")
-    @classmethod
-    def normalize_symbol(cls, value: str) -> str:
-        """Normaliza o símbolo do instrumento."""
-
-        return value.upper()
 
     @model_validator(mode="after")
     def validate_ohlc_relationship(self) -> "OHLCVObservation":
