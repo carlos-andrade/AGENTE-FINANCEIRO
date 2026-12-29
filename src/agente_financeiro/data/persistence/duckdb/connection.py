@@ -9,12 +9,12 @@ from typing import Self
 
 import duckdb
 
-from agente_financeiro.data.persistence.exceptions import (
-    PersistenceTransactionError,
-)
 from agente_financeiro.data.persistence.duckdb.migrations.runner import (
     Migration,
     apply_migrations,
+)
+from agente_financeiro.data.persistence.exceptions import (
+    PersistenceTransactionError,
 )
 
 

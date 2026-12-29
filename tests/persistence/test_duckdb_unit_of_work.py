@@ -3,15 +3,15 @@
 import duckdb
 import pytest
 
-from agente_financeiro.data.persistence.exceptions import (
-    PersistenceTransactionError,
-)
 from agente_financeiro.data.persistence.duckdb.connection import (
     DuckDBConnectionManager,
 )
 from agente_financeiro.data.persistence.duckdb.unit_of_work import (
     DuckDBRepositoryBundle,
     DuckDBUnitOfWork,
+)
+from agente_financeiro.data.persistence.exceptions import (
+    PersistenceTransactionError,
 )
 
 

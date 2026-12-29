@@ -12,13 +12,12 @@ from agente_financeiro.data.persistence.contracts import (
     CollectionRepository,
     ObservationRepository,
     QualityAssessmentRepository,
-    UnitOfWork,
-)
-from agente_financeiro.data.persistence.exceptions import (
-    PersistenceTransactionError,
 )
 from agente_financeiro.data.persistence.duckdb.connection import (
     DuckDBConnectionManager,
+)
+from agente_financeiro.data.persistence.exceptions import (
+    PersistenceTransactionError,
 )
 
 

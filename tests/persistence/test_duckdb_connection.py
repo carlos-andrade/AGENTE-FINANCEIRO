@@ -1,13 +1,12 @@
 """Testes do gerenciamento de conexões DuckDB."""
 
-import duckdb
 import pytest
 
-from agente_financeiro.data.persistence.exceptions import (
-    PersistenceTransactionError,
-)
 from agente_financeiro.data.persistence.duckdb.connection import (
     DuckDBConnectionManager,
+)
+from agente_financeiro.data.persistence.exceptions import (
+    PersistenceTransactionError,
 )
 
 
