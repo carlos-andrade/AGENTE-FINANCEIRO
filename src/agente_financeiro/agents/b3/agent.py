@@ -202,6 +202,7 @@ class B3MarketAgent:
                     "incompatíveis com o contrato B3."
                 ),
                 error_type=type(exc).__name__,
+                details=self._exception_diagnostics(exc),
             )
 
         ordered_bars = tuple(
@@ -459,6 +460,47 @@ class B3MarketAgent:
             "provider_used_range": provider_result.used_range,
         }
 
+    @staticmethod
+    def _exception_diagnostics(
+        exception: Exception,
+    ) -> dict[str, object]:
+        """Extrai diagnóstico técnico sem expor dados sensíveis."""
+
+        details: dict[str, object] = {
+            "exception_type": type(exception).__name__,
+        }
+
+        status_code = getattr(
+            exception,
+            "status_code",
+            None,
+        )
+
+        if not isinstance(status_code, int):
+            response = getattr(
+                exception,
+                "response",
+                None,
+            )
+            status_code = getattr(
+                response,
+                "status_code",
+                None,
+            )
+
+        if isinstance(status_code, int):
+            details["http_status_code"] = status_code
+
+        cause = exception.__cause__
+
+        if cause is not None:
+            details["cause_type"] = type(cause).__name__
+
+        if type(exception).__name__ == "BrapiOHLCVProviderError":
+            details["provider_message"] = str(exception)
+
+        return details
+
     def _execute_derivatives_summary(
         self,
         request: TaskRequest,
@@ -588,6 +630,7 @@ class B3MarketAgent:
                 code="B3_BDI_PROVIDER_FAILED",
                 message="A consulta ao provider BDI falhou.",
                 error_type=type(exc).__name__,
+                details=self._exception_diagnostics(exc),
             )
 
         provenance = query_response.provenance
@@ -810,8 +853,16 @@ class B3MarketAgent:
         code: str,
         message: str,
         error_type: str,
+        details: dict[str, object] | None = None,
     ) -> TaskResult:
-        """Produz falha operacional sem expor detalhes internos."""
+        """Produz falha operacional com diagnóstico estruturado."""
+
+        warning_details: dict[str, object] = {
+            "error_type": error_type,
+        }
+
+        if details:
+            warning_details.update(details)
 
         return TaskResult(
             task_id=request.task_id,
@@ -824,9 +875,7 @@ class B3MarketAgent:
                     code=code,
                     message=message,
                     severity=WarningSeverity.ERROR,
-                    details={
-                        "error_type": error_type,
-                    },
+                    details=warning_details,
                 ),
             ),
         )

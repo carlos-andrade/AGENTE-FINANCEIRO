@@ -1,3 +1,4 @@
+
 """Interface de linha de comando do AGENTE FINANCEIRO."""
 
 import argparse
@@ -14,8 +15,12 @@ from agente_financeiro import __version__
 from agente_financeiro.agents.b3.brapi import (
     BRAPI_RANGES,
     BrapiOHLCVProvider,
+    BrapiOHLCVProviderError,
 )
-from agente_financeiro.core.contracts import TaskStatus
+from agente_financeiro.core.contracts import (
+    ContractWarning,
+    TaskStatus,
+)
 from agente_financeiro.core.enums import Domain
 from agente_financeiro.runtime import (
     build_b3_demo_request,
@@ -24,6 +29,14 @@ from agente_financeiro.runtime import (
 )
 
 LOGGER = logging.getLogger("agente_financeiro")
+
+WARNING_DIAGNOSTIC_FIELDS = (
+    "error_type",
+    "exception_type",
+    "http_status_code",
+    "cause_type",
+    "provider_message",
+)
 
 
 def _resource_root() -> Path:
@@ -77,9 +90,36 @@ def _configure_logging() -> None:
 
     except OSError as exc:
         print(
-            f"AVISO: não foi possível inicializar os logs: {exc}",
+            "AVISO: não foi possível inicializar os logs: "
+            f"{type(exc).__name__}.",
             file=sys.stderr,
         )
+
+
+def _print_warning(warning: ContractWarning) -> None:
+    """Exibe advertências e diagnósticos técnicos permitidos pelo contrato."""
+
+    print(
+        f"[{warning.severity.value}] "
+        f"{warning.code}: {warning.message}"
+    )
+
+    for field in WARNING_DIAGNOSTIC_FIELDS:
+        value = warning.details.get(field)
+
+        if value is None:
+            continue
+
+        print(f"    {field}: {value}")
+
+
+def _print_task_summary(result: object) -> None:
+    """Exibe os identificadores e o estado de uma tarefa."""
+
+    print(f"Task ID: {result.task_id}")
+    print(f"Agente: {result.agent_id}")
+    print(f"Domínio: {result.domain.value}")
+    print(f"Status: {result.status.value}")
 
 
 def run_doctor() -> int:
@@ -241,19 +281,13 @@ def run_b3_demo() -> int:
 
     result = runtime.orchestrator.submit(request)
 
-    print(f"Task ID: {result.task_id}")
-    print(f"Agente: {result.agent_id}")
-    print(f"Domínio: {result.domain.value}")
-    print(f"Status: {result.status.value}")
+    _print_task_summary(result)
 
     if result.status != TaskStatus.SUCCESS:
         print("\nA demonstração não foi concluída com sucesso.")
 
         for warning in result.warnings:
-            print(
-                f"[{warning.severity.value}] "
-                f"{warning.code}: {warning.message}"
-            )
+            _print_warning(warning)
 
         LOGGER.error(
             "Demonstração B3 encerrada com status %s.",
@@ -288,10 +322,7 @@ def run_b3_demo() -> int:
     print(f"Proveniências: {len(result.provenance_ids)}")
 
     for warning in result.warnings:
-        print(
-            f"[{warning.severity.value}] "
-            f"{warning.code}: {warning.message}"
-        )
+        _print_warning(warning)
 
     LOGGER.info(
         "Demonstração B3 concluída. task_id=%s records=%s synthetic=true",
@@ -316,35 +347,54 @@ def run_b3_history(
     print("Classificação: fonte pública secundária.")
     print("Esta consulta não representa conexão oficial da B3.\n")
 
-    provider = BrapiOHLCVProvider(
-        range=history_range,
-    )
-
-    source_metadata = provider.metadata
+    provider: BrapiOHLCVProvider | None = None
 
     try:
-        runtime = build_runtime(provider=provider)
+        provider = BrapiOHLCVProvider(
+            range=history_range,
+        )
 
+        source_metadata = provider.metadata
+
+        runtime = build_runtime(provider=provider)
         request = build_b3_history_request(symbol)
 
         result = runtime.orchestrator.submit(request)
 
-    finally:
-        provider.close()
+    except BrapiOHLCVProviderError as exc:
+        print(
+            "\nERRO BRAPI: "
+            f"{type(exc).__name__}: {exc}"
+        )
 
-    print(f"Task ID: {result.task_id}")
-    print(f"Agente: {result.agent_id}")
-    print(f"Domínio: {result.domain.value}")
-    print(f"Status: {result.status.value}")
+        if exc.status_code is not None:
+            print(f"HTTP status: {exc.status_code}")
+
+        LOGGER.error(
+            "Falha na inicialização ou consulta brapi: %s",
+            type(exc).__name__,
+        )
+
+        return 1
+
+    finally:
+        if provider is not None:
+            provider.close()
+
+    _print_task_summary(result)
 
     for warning in result.warnings:
-        print(
-            f"[{warning.severity.value}] "
-            f"{warning.code}: {warning.message}"
-        )
+        _print_warning(warning)
 
     if result.result is None:
         print("\nA consulta não produziu um resultado utilizável.")
+
+        LOGGER.error(
+            "Consulta histórica sem resultado. task_id=%s status=%s",
+            result.task_id,
+            result.status.value,
+        )
+
         return 1
 
     print("\n=== RESULTADO DA CONSULTA ===")
@@ -366,6 +416,14 @@ def run_b3_history(
 
     if result.status != TaskStatus.SUCCESS:
         print("\nA consulta não foi concluída integralmente.")
+
+        LOGGER.error(
+            "Consulta histórica encerrada sem sucesso. "
+            "task_id=%s status=%s",
+            result.task_id,
+            result.status.value,
+        )
+
         return 1
 
     required_fields = (
@@ -418,6 +476,18 @@ def run_b3_history(
                 "Metadados ausentes: "
                 + ", ".join(missing_fields)
             )
+
+        if not valid_hash:
+            print("Hash SHA-256 ausente ou inválido.")
+
+        if not source_identity_valid:
+            print("Identidade da fonte não confirmada.")
+
+        if not result.evidence_ids:
+            print("Nenhuma evidência foi registrada.")
+
+        if not result.provenance_ids:
+            print("Nenhuma proveniência foi registrada.")
 
         LOGGER.error(
             "Consulta brapi sem integridade confirmada. task_id=%s",
