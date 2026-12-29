@@ -1,3 +1,4 @@
+
 """Gerenciamento do ciclo de vida e das transações DuckDB."""
 
 from __future__ import annotations
@@ -21,12 +22,11 @@ from agente_financeiro.data.persistence.exceptions import (
 class DuckDBConnectionManager:
     """Gerencia uma conexão DuckDB e serializa transações de escrita.
 
-    O gerenciador mantém uma única conexão por instância. O lock protege
-    o ciclo de vida da conexão e impede transações simultâneas por meio
-    da mesma instância.
+    Mantém uma única conexão por instância. O lock permanece adquirido
+    durante toda a transação, serializando operações entre threads.
 
     A aplicação deve manter uma instância escritora por arquivo DuckDB.
-    Este mecanismo não substitui coordenação entre processos distintos.
+    Este mecanismo não coordena processos distintos.
     """
 
     def __init__(
@@ -177,27 +177,28 @@ class DuckDBConnectionManager:
                 "A transação deve ser finalizada pela thread que a iniciou."
             )
 
-        if self._connection is None:
-            raise PersistenceTransactionError(
-                "A conexão DuckDB foi perdida durante a transação."
-            )
-
         connection = self._connection
         operation_error: BaseException | None = None
 
         try:
-            if commit:
-                connection.execute("COMMIT")
+            if connection is None:
+                operation_error = PersistenceTransactionError(
+                    "A conexão DuckDB foi perdida durante a transação."
+                )
             else:
-                connection.execute("ROLLBACK")
+                try:
+                    if commit:
+                        connection.execute("COMMIT")
+                    else:
+                        connection.execute("ROLLBACK")
 
-        except BaseException as exc:
-            operation_error = exc
+                except BaseException as exc:
+                    operation_error = exc
 
-            try:
-                connection.execute("ROLLBACK")
-            except duckdb.Error:
-                pass
+                    try:
+                        connection.execute("ROLLBACK")
+                    except BaseException:
+                        pass
 
         finally:
             self._transaction_active = False

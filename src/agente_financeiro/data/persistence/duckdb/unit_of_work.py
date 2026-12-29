@@ -1,7 +1,9 @@
+
 """Unidade de trabalho transacional para DuckDB."""
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Self
@@ -56,40 +58,25 @@ class DuckDBUnitOfWork:
         self._connection_manager = connection_manager
         self._repository_factory = repository_factory
 
+        self._connection: duckdb.DuckDBPyConnection | None = None
         self._repositories: DuckDBRepositoryBundle | None = None
+
         self._active = False
         self._finished = False
+        self._owner_thread: int | None = None
 
     @property
     def connection(self) -> duckdb.DuckDBPyConnection:
         """Retorna a conexão vinculada à transação ativa."""
 
-        if not self._active:
-            raise PersistenceTransactionError(
-                "A conexão só está disponível dentro de uma UOW ativa."
-            )
+        self._ensure_active()
 
-        repositories = self._repositories
-
-        if repositories is None:
+        if self._connection is None:
             raise PersistenceTransactionError(
-                "Os repositórios da UOW não foram inicializados."
+                "A conexão DuckDB não está disponível na UOW."
             )
 
         return self._connection
-
-    @property
-    def _connection(self) -> duckdb.DuckDBPyConnection:
-        """Obtém a conexão mantida pelo gerenciador."""
-
-        connection = self._connection_manager._connection
-
-        if connection is None:
-            raise PersistenceTransactionError(
-                "A conexão DuckDB não está disponível."
-            )
-
-        return connection
 
     @property
     def collections(self) -> CollectionRepository:
@@ -112,9 +99,11 @@ class DuckDBUnitOfWork:
     def _get_repositories(self) -> DuckDBRepositoryBundle:
         """Valida o acesso aos repositórios."""
 
-        if not self._active or self._repositories is None:
+        self._ensure_active()
+
+        if self._repositories is None:
             raise PersistenceTransactionError(
-                "Os repositórios só estão disponíveis dentro de uma UOW ativa."
+                "Os repositórios da UOW não foram inicializados."
             )
 
         return self._repositories
@@ -129,13 +118,25 @@ class DuckDBUnitOfWork:
 
         connection = self._connection_manager.begin_transaction()
 
+        self._connection = connection
+        self._owner_thread = threading.get_ident()
+
         try:
             self._repositories = self._repository_factory(connection)
             self._active = True
             return self
 
-        except BaseException:
-            self._connection_manager.finish_transaction(commit=False)
+        except BaseException as original_error:
+            try:
+                self._connection_manager.finish_transaction(commit=False)
+            except BaseException as rollback_error:
+                original_error.add_note(
+                    "Também ocorreu uma falha ao reverter a transação "
+                    f"durante a inicialização da UOW: {rollback_error!r}"
+                )
+            finally:
+                self._clear_state()
+
             raise
 
     def commit(self) -> None:
@@ -146,8 +147,7 @@ class DuckDBUnitOfWork:
         try:
             self._connection_manager.finish_transaction(commit=True)
         finally:
-            self._active = False
-            self._finished = True
+            self._clear_state()
 
     def rollback(self) -> None:
         """Reverte explicitamente a transação."""
@@ -157,16 +157,30 @@ class DuckDBUnitOfWork:
         try:
             self._connection_manager.finish_transaction(commit=False)
         finally:
-            self._active = False
-            self._finished = True
+            self._clear_state()
 
     def _ensure_active(self) -> None:
-        """Impede finalização fora de uma transação ativa."""
+        """Valida estado e propriedade da thread."""
 
         if not self._active or self._finished:
             raise PersistenceTransactionError(
                 "A unidade de trabalho não possui transação ativa."
             )
+
+        if self._owner_thread != threading.get_ident():
+            raise PersistenceTransactionError(
+                "A unidade de trabalho só pode ser utilizada "
+                "pela thread que iniciou a transação."
+            )
+
+    def _clear_state(self) -> None:
+        """Limpa referências locais após a finalização."""
+
+        self._active = False
+        self._finished = True
+        self._connection = None
+        self._repositories = None
+        self._owner_thread = None
 
     def __exit__(
         self,
@@ -178,6 +192,8 @@ class DuckDBUnitOfWork:
 
         if not self._active:
             return False
+
+        self._ensure_active()
 
         if exception_type is not None:
             self.rollback()
