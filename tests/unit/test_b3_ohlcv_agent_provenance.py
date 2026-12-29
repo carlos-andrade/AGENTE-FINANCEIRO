@@ -24,7 +24,6 @@ from agente_financeiro.core.evidence import (
     SourceReference,
 )
 
-
 PAYLOAD_SHA256 = "a" * 64
 REQUEST_URI = "https://brapi.dev/api/v2/stocks/historical"
 

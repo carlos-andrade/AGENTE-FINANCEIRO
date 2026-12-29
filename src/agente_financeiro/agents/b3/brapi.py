@@ -11,12 +11,12 @@ from zoneinfo import ZoneInfo
 
 from brapi import Brapi
 
-from agente_financeiro.agents.b3.providers import B3OHLCVProviderResult
 from agente_financeiro.agents.b3.models import (
     B3MarketQuery,
     B3OHLCVBar,
     B3ProviderMetadata,
 )
+from agente_financeiro.agents.b3.providers import B3OHLCVProviderResult
 from agente_financeiro.core.enums import SourceTier
 from agente_financeiro.core.evidence import (
     EvidenceRecord,
