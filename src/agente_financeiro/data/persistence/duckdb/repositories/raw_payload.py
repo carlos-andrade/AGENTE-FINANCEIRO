@@ -1,6 +1,10 @@
+
 """Repositório DuckDB para metadados de payloads brutos."""
 
 from __future__ import annotations
+
+import re
+from datetime import datetime
 
 import duckdb
 
@@ -83,12 +87,7 @@ class DuckDBRawPayloadRepository:
         self,
         payload_sha256: str,
     ) -> RawPayloadRecord | None:
-        """Recupera os metadados pelo SHA-256.
-
-        O timestamp é retornado como texto ISO 8601 para evitar
-        dependência da conversão TIMESTAMPTZ do adaptador Python
-        do DuckDB.
-        """
+        """Recupera os metadados pelo SHA-256."""
 
         try:
             row = self._connection.execute(
@@ -115,6 +114,24 @@ class DuckDBRawPayloadRepository:
         if row is None:
             return None
 
+        timestamp_text = row[5].replace(" ", "T", 1)
+
+        # DuckDB pode apresentar o UTC como +00.
+        # datetime.fromisoformat exige o offset completo +00:00.
+        timestamp_text = re.sub(
+            r"([+-]\d{2})$",
+            r"\1:00",
+            timestamp_text,
+        )
+
+        try:
+            created_at = datetime.fromisoformat(timestamp_text)
+        except ValueError as exc:
+            raise PersistenceTransactionError(
+                "O DuckDB retornou um timestamp inválido "
+                "para os metadados do payload bruto."
+            ) from exc
+
         return RawPayloadRecord.model_validate(
             {
                 "payload_sha256": row[0],
@@ -122,6 +139,6 @@ class DuckDBRawPayloadRepository:
                 "media_type": row[2],
                 "byte_size": row[3],
                 "compression": row[4],
-                "created_at": row[5],
+                "created_at": created_at,
             }
         )
