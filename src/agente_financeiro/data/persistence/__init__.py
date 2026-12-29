@@ -1,5 +1,18 @@
-"""Contratos e modelos da camada de persistência."""
+"""Contratos, modelos e armazenamento da camada de persistência."""
 
+from agente_financeiro.data.persistence.exceptions import (
+    DuplicateCollectionError,
+    DuplicateObservationError,
+    ImmutablePayloadConflictError,
+    PayloadIntegrityError,
+    PayloadNotFoundError,
+    PersistenceError,
+    PersistenceTransactionError,
+    ReferentialIntegrityError,
+)
+from agente_financeiro.data.persistence.filesystem import (
+    FileSystemRawPayloadStore,
+)
 from agente_financeiro.data.persistence.models import (
     CollectionRun,
     CollectionStatus,
@@ -12,8 +25,17 @@ from agente_financeiro.data.persistence.models import (
 __all__ = [
     "CollectionRun",
     "CollectionStatus",
+    "DuplicateCollectionError",
+    "DuplicateObservationError",
+    "FileSystemRawPayloadStore",
+    "ImmutablePayloadConflictError",
     "OHLCVObservation",
+    "PayloadIntegrityError",
+    "PayloadNotFoundError",
     "PersistedQualityAssessment",
     "PersistedQualityFinding",
+    "PersistenceError",
+    "PersistenceTransactionError",
     "RawPayloadRecord",
+    "ReferentialIntegrityError",
 ]
