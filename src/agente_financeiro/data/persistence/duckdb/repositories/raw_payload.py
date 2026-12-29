@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from uuid import UUID
-
 import duckdb
 
 from agente_financeiro.data.persistence.exceptions import (
@@ -34,7 +32,7 @@ class DuckDBRawPayloadRepository:
         self._connection = connection
 
     def add(self, payload: RawPayloadRecord) -> None:
-        """Registra metadados de um payload sem permitir sobrescrita."""
+        """Registra metadados sem permitir sobrescrita."""
 
         if not isinstance(payload, RawPayloadRecord):
             raise TypeError(
@@ -76,14 +74,6 @@ class DuckDBRawPayloadRepository:
             )
 
         except duckdb.Error as exc:
-            existing = self.get(payload.payload_sha256)
-
-            if existing is not None and existing != payload:
-                raise ImmutablePayloadConflictError(
-                    "O SHA-256 foi registrado com metadados "
-                    "divergentes durante a operação."
-                ) from exc
-
             raise PersistenceTransactionError(
                 "Não foi possível registrar os metadados "
                 "do payload bruto no DuckDB."
@@ -93,7 +83,12 @@ class DuckDBRawPayloadRepository:
         self,
         payload_sha256: str,
     ) -> RawPayloadRecord | None:
-        """Recupera os metadados pelo SHA-256."""
+        """Recupera os metadados pelo SHA-256.
+
+        O timestamp é retornado como texto ISO 8601 para evitar
+        dependência da conversão TIMESTAMPTZ do adaptador Python
+        do DuckDB.
+        """
 
         try:
             row = self._connection.execute(
@@ -104,7 +99,7 @@ class DuckDBRawPayloadRepository:
                     media_type,
                     byte_size,
                     compression,
-                    created_at
+                    CAST(created_at AS VARCHAR)
                 FROM raw_payloads
                 WHERE payload_sha256 = ?
                 """,
