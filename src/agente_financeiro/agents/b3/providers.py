@@ -1,11 +1,9 @@
-
 """Providers e contratos de dados de mercado do domínio B3."""
 
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Protocol
-
 
 from agente_financeiro.agents.b3.models import (
     B3OHLCVBar,
