@@ -1,4 +1,3 @@
-
 """Testes de concorrência da unidade de trabalho DuckDB."""
 
 from __future__ import annotations
@@ -27,6 +26,10 @@ def create_repository_bundle(
     """Cria um bundle mínimo para testar o ciclo transacional."""
 
     return DuckDBRepositoryBundle(
+        raw_payloads=object(),
+        sources=object(),
+        evidences=object(),
+        provenances=object(),
         collections=object(),
         observations=object(),
         quality_assessments=object(),

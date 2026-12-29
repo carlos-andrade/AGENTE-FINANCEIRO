@@ -58,6 +58,10 @@ def repository_factory(
     """Cria os repositórios sobre a conexão transacional recebida."""
 
     return DuckDBRepositoryBundle(
+        raw_payloads=object(),
+        sources=object(),
+        evidences=object(),
+        provenances=object(),
         collections=ProbeCollectionRepository(connection),
         observations=ProbeObservationRepository(),
         quality_assessments=ProbeQualityRepository(),
