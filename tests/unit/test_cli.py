@@ -1,5 +1,6 @@
-
 """Testes da interface de linha de comando."""
+
+import pytest
 
 from agente_financeiro import cli
 
@@ -46,3 +47,91 @@ def test_main_dispatches_demo_command(monkeypatch, capsys) -> None:
 
     assert result == 0
     assert "Demonstração concluída." in captured.out
+
+
+def test_main_dispatches_brapi_history_command(monkeypatch) -> None:
+    monkeypatch.setattr(cli, "_configure_logging", lambda: None)
+
+    calls: list[tuple[str, str]] = []
+
+    def fake_run_b3_history(
+        symbol: str,
+        history_range: str,
+    ) -> int:
+        calls.append((symbol, history_range))
+        return 0
+
+    monkeypatch.setattr(
+        cli,
+        "run_b3_history",
+        fake_run_b3_history,
+    )
+
+    result = cli.main(
+        [
+            "--b3-history",
+            "PETR4",
+            "--b3-range",
+            "6mo",
+        ]
+    )
+
+    assert result == 0
+    assert calls == [("PETR4", "6mo")]
+
+
+def test_brapi_history_uses_default_range(monkeypatch) -> None:
+    monkeypatch.setattr(cli, "_configure_logging", lambda: None)
+
+    calls: list[tuple[str, str]] = []
+
+    def fake_run_b3_history(
+        symbol: str,
+        history_range: str,
+    ) -> int:
+        calls.append((symbol, history_range))
+        return 0
+
+    monkeypatch.setattr(
+        cli,
+        "run_b3_history",
+        fake_run_b3_history,
+    )
+
+    result = cli.main(
+        [
+            "--b3-history",
+            "PETR4",
+        ]
+    )
+
+    assert result == 0
+    assert calls == [("PETR4", "1y")]
+
+
+def test_b3_range_requires_history(monkeypatch) -> None:
+    monkeypatch.setattr(cli, "_configure_logging", lambda: None)
+
+    with pytest.raises(SystemExit) as captured:
+        cli.main(
+            [
+                "--doctor",
+                "--b3-range",
+                "6mo",
+            ]
+        )
+
+    assert captured.value.code == 2
+
+
+def test_demo_and_history_are_mutually_exclusive() -> None:
+    parser = cli._build_parser()
+
+    with pytest.raises(SystemExit):
+        parser.parse_args(
+            [
+                "--demo-b3",
+                "--b3-history",
+                "PETR4",
+            ]
+        )

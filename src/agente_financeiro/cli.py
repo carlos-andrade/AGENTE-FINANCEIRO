@@ -11,10 +11,15 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from agente_financeiro import __version__
+from agente_financeiro.agents.b3.brapi import (
+    BRAPI_RANGES,
+    BrapiOHLCVProvider,
+)
 from agente_financeiro.core.contracts import TaskStatus
 from agente_financeiro.core.enums import Domain
 from agente_financeiro.runtime import (
     build_b3_demo_request,
+    build_b3_history_request,
     build_runtime,
 )
 
@@ -300,6 +305,144 @@ def run_b3_demo() -> int:
     return 0
 
 
+def run_b3_history(
+    symbol: str,
+    history_range: str = "1y",
+) -> int:
+    """Consulta histórico diário real pela API brapi."""
+
+    print("\n=== CONSULTA HISTÓRICA B3 — BRAPI ===")
+    print("Fonte: brapi.dev")
+    print("Classificação: fonte pública secundária.")
+    print("Esta consulta não representa conexão oficial da B3.\n")
+
+    provider = BrapiOHLCVProvider(
+        range=history_range,
+    )
+
+    source_metadata = provider.metadata
+
+    try:
+        runtime = build_runtime(provider=provider)
+
+        request = build_b3_history_request(symbol)
+
+        result = runtime.orchestrator.submit(request)
+
+    finally:
+        provider.close()
+
+    print(f"Task ID: {result.task_id}")
+    print(f"Agente: {result.agent_id}")
+    print(f"Domínio: {result.domain.value}")
+    print(f"Status: {result.status.value}")
+
+    for warning in result.warnings:
+        print(
+            f"[{warning.severity.value}] "
+            f"{warning.code}: {warning.message}"
+        )
+
+    if result.result is None:
+        print("\nA consulta não produziu um resultado utilizável.")
+        return 1
+
+    print("\n=== RESULTADO DA CONSULTA ===")
+
+    print(
+        json.dumps(
+            result.result,
+            ensure_ascii=False,
+            indent=2,
+            default=str,
+        )
+    )
+
+    print("\n=== RASTREABILIDADE ===")
+    print(f"Fonte: {source_metadata.source.publisher}")
+    print(f"Classificação: {source_metadata.source.tier.value}")
+    print(f"Evidências: {len(result.evidence_ids)}")
+    print(f"Proveniências: {len(result.provenance_ids)}")
+
+    if result.status != TaskStatus.SUCCESS:
+        print("\nA consulta não foi concluída integralmente.")
+        return 1
+
+    required_fields = (
+        "source_request_uri",
+        "source_payload_sha256",
+        "source_received_at",
+        "price_basis",
+        "provider_interval",
+    )
+
+    missing_fields = [
+        field
+        for field in required_fields
+        if not result.result.get(field)
+    ]
+
+    payload_hash = result.result.get("source_payload_sha256")
+
+    valid_hash = (
+        isinstance(payload_hash, str)
+        and len(payload_hash) == 64
+        and all(
+            character in "0123456789abcdef"
+            for character in payload_hash
+        )
+    )
+
+    source_identity_valid = (
+        bool(result.sources)
+        and result.sources[0].source_id
+        == source_metadata.source.source_id
+    )
+
+    integrity_valid = (
+        result.result.get("data_origin")
+        == source_metadata.source.namespace
+        and result.result.get("is_synthetic") is False
+        and not missing_fields
+        and valid_hash
+        and source_identity_valid
+        and bool(result.evidence_ids)
+        and bool(result.provenance_ids)
+    )
+
+    if not integrity_valid:
+        print("\nFALHA DE INTEGRIDADE DA CONSULTA.")
+
+        if missing_fields:
+            print(
+                "Metadados ausentes: "
+                + ", ".join(missing_fields)
+            )
+
+        LOGGER.error(
+            "Consulta brapi sem integridade confirmada. task_id=%s",
+            result.task_id,
+        )
+
+        return 1
+
+    LOGGER.info(
+        (
+            "Consulta histórica brapi concluída. "
+            "task_id=%s symbol=%s records=%s"
+        ),
+        result.task_id,
+        result.result["symbol"],
+        result.result["records_returned"],
+    )
+
+    print("\nConsulta histórica concluída.")
+    print("Origem confirmada: brapi.dev.")
+    print("Hash da resposta e proveniência registrados.")
+
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """Constrói o parser dos comandos da aplicação."""
 
@@ -328,6 +471,19 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Executa a demonstração B3 com dados sintéticos.",
     )
 
+    commands.add_argument(
+        "--b3-history",
+        metavar="SYMBOL",
+        help="Consulta histórico diário real de um ativo pela brapi.",
+    )
+
+    parser.add_argument(
+        "--b3-range",
+        choices=sorted(BRAPI_RANGES),
+        default=None,
+        help="Janela histórica brapi. Padrão: 1y.",
+    )
+
     parser.add_argument(
         "--version",
         action="version",
@@ -346,7 +502,8 @@ def _interactive_menu() -> int:
         print("=" * 58)
         print("1. Diagnóstico do sistema")
         print("2. Listar agentes registrados")
-        print("3. Executar demonstração B3")
+        print("3. Executar demonstração B3 sintética")
+        print("4. Consultar histórico B3 pela brapi")
         print("0. Encerrar")
         print("=" * 58)
 
@@ -369,6 +526,22 @@ def _interactive_menu() -> int:
 
         elif option == "3":
             run_b3_demo()
+
+        elif option == "4":
+            symbol = input("Informe o símbolo B3: ").strip()
+            history_range = (
+                input("Janela histórica [1y]: ").strip() or "1y"
+            )
+
+            if history_range not in BRAPI_RANGES:
+                print("Janela histórica não suportada.")
+            elif not symbol:
+                print("O símbolo não pode ser vazio.")
+            else:
+                run_b3_history(
+                    symbol=symbol,
+                    history_range=history_range,
+                )
 
         else:
             print("Opção inválida.")
@@ -408,6 +581,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_parser()
     options = parser.parse_args(arguments)
 
+    if options.b3_range is not None and options.b3_history is None:
+        parser.error("--b3-range exige --b3-history.")
+
     _configure_logging()
 
     try:
@@ -419,6 +595,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         if options.demo_b3:
             return run_b3_demo()
+
+        if options.b3_history:
+            return run_b3_history(
+                symbol=options.b3_history,
+                history_range=options.b3_range or "1y",
+            )
 
         parser.print_help()
         return 0

@@ -7,9 +7,14 @@ from agente_financeiro.agents.b3 import (
     B3_TASK_VALIDATE,
     B3AgentExecutor,
     B3MarketAgent,
+    B3MarketQuery,
+    B3OHLCVProvider,
     FixtureOHLCVProvider,
 )
-from agente_financeiro.core.contracts import TaskConstraints, TaskRequest
+from agente_financeiro.core.contracts import (
+    TaskConstraints,
+    TaskRequest,
+)
 from agente_financeiro.core.enums import Domain
 from agente_financeiro.orchestrator import (
     AgentDescriptor,
@@ -26,18 +31,24 @@ class ApplicationRuntime:
     orchestrator: OrchestratorService
 
 
-def build_runtime() -> ApplicationRuntime:
+def build_runtime(
+    provider: B3OHLCVProvider | None = None,
+) -> ApplicationRuntime:
     """Constrói a composição operacional disponível nesta versão.
 
-    O único fluxo registrado nesta composição é o demonstrador B3,
-    utilizando dados sintéticos do FixtureOHLCVProvider.
+    Sem provider explícito, utiliza a fixture sintética.
 
-    Não registra agentes de domínios ainda não implementados.
-    Não estabelece conexões externas.
+    Com provider explícito, utiliza a implementação fornecida,
+    preservando a mesma composição do agente e do orquestrador.
     """
 
-    provider = FixtureOHLCVProvider()
-    b3_agent = B3MarketAgent(provider=provider)
+    active_provider = (
+        provider
+        if provider is not None
+        else FixtureOHLCVProvider()
+    )
+
+    b3_agent = B3MarketAgent(provider=active_provider)
     b3_executor = B3AgentExecutor(agent=b3_agent)
 
     descriptor = AgentDescriptor(
@@ -70,6 +81,28 @@ def build_b3_demo_request() -> TaskRequest:
         task_type=B3_TASK_VALIDATE,
         parameters={
             "symbol": FixtureOHLCVProvider.FIXTURE_SYMBOL,
+        },
+        constraints=TaskConstraints(
+            require_evidence=True,
+            allow_estimates=False,
+            read_only=True,
+        ),
+    )
+
+
+def build_b3_history_request(symbol: str) -> TaskRequest:
+    """Cria uma solicitação de histórico B3 somente leitura."""
+
+    query = B3MarketQuery(
+        symbol=symbol.strip().upper(),
+    )
+
+    return TaskRequest(
+        agent_id=B3_AGENT_ID,
+        domain=Domain.B3,
+        task_type=B3_TASK_VALIDATE,
+        parameters={
+            "symbol": query.symbol,
         },
         constraints=TaskConstraints(
             require_evidence=True,
