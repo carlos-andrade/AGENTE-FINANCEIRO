@@ -33,6 +33,7 @@ def create_repository_bundle(
         collections=object(),
         observations=object(),
         quality_assessments=object(),
+        status_events=object(),
     )
 
 

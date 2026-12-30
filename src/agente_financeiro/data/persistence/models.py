@@ -1,3 +1,4 @@
+
 """Modelos imutáveis da persistência de dados financeiros."""
 
 from datetime import UTC, date, datetime
@@ -60,6 +61,54 @@ class CollectionStatus(StrEnum):
     VALIDATED = "validated"
     PARTIAL = "partial"
     FAILED = "failed"
+
+
+class CollectionStatusEvent(PersistenceModel):
+    """Evento imutável de transição do ciclo de vida de uma coleta."""
+
+    event_id: UUID = Field(default_factory=uuid4)
+    collection_id: UUID
+
+    sequence_no: int = Field(ge=1)
+
+    status: CollectionStatus
+
+    occurred_at: datetime
+
+    error_code: str | None = Field(
+        default=None,
+        max_length=64,
+    )
+
+    error_message: str | None = Field(
+        default=None,
+        max_length=2000,
+    )
+
+    @field_validator("occurred_at")
+    @classmethod
+    def normalize_occurred_at(cls, value: datetime) -> datetime:
+        """Normaliza o instante do evento para UTC."""
+
+        return normalize_persistence_datetime(value)
+
+    @model_validator(mode="after")
+    def validate_event_consistency(self) -> "CollectionStatusEvent":
+        """Valida a coerência dos campos conforme o estado."""
+
+        if self.status == CollectionStatus.FAILED:
+            if not self.error_code or not self.error_message:
+                raise ValueError(
+                    "Um evento FAILED exige error_code e error_message."
+                )
+
+        elif self.error_code is not None or self.error_message is not None:
+            raise ValueError(
+                "Campos de erro somente são permitidos "
+                "em eventos FAILED."
+            )
+
+        return self
 
 
 class RawPayloadRecord(PersistenceModel):
@@ -191,6 +240,7 @@ class CollectionRun(PersistenceModel):
                 raise ValueError(
                     "Uma coleta FAILED exige error_code e error_message."
                 )
+
         elif self.error_code is not None or self.error_message is not None:
             raise ValueError(
                 "Campos de erro somente podem ser informados "

@@ -1,0 +1,457 @@
+"""Repositórios DuckDB para coletas, observações e qualidade."""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import date, datetime
+from decimal import Decimal
+from uuid import UUID
+
+import duckdb
+
+from agente_financeiro.data.persistence.exceptions import (
+    DuplicateCollectionError,
+    DuplicateObservationError,
+    PersistenceTransactionError,
+    ReferentialIntegrityError,
+)
+from agente_financeiro.data.persistence.models import (
+    CollectionRun,
+    CollectionStatus,
+    CollectionStatusEvent,
+    OHLCVObservation,
+    PersistedQualityAssessment,
+    PersistedQualityFinding,
+)
+
+
+def _parse_datetime(value: str | None) -> datetime | None:
+    """Converte timestamp textual retornado pelo DuckDB."""
+
+    if value is None:
+        return None
+
+    normalized = value.replace(" ", "T", 1)
+    normalized = re.sub(r"([+-]\d{2})$", r"\1:00", normalized)
+
+    try:
+        return datetime.fromisoformat(normalized)
+    except ValueError as exc:
+        raise PersistenceTransactionError(
+            "O DuckDB retornou um timestamp inválido."
+        ) from exc
+
+
+def _collection_from_row(row: tuple[object, ...]) -> CollectionRun:
+    """Converte uma linha SQL em CollectionRun."""
+
+    return CollectionRun.model_validate(
+        {
+            "collection_id": row[0],
+            "source_id": row[1],
+            "evidence_id": row[2],
+            "provenance_id": row[3],
+            "payload_sha256": row[4],
+            "request_uri": row[5],
+            "symbol": row[6],
+            "interval": row[7],
+            "price_basis": row[8],
+            "parser_version": row[9],
+            "requested_at": _parse_datetime(row[10]),
+            "received_at": _parse_datetime(row[11]),
+            "status": row[12],
+            "error_code": row[13],
+            "error_message": row[14],
+        }
+    )
+
+
+_COLLECTION_SELECT = """
+    SELECT
+        collection_id,
+        source_id,
+        evidence_id,
+        provenance_id,
+        payload_sha256,
+        request_uri,
+        symbol,
+        interval,
+        price_basis,
+        parser_version,
+        CAST(requested_at AS VARCHAR),
+        CAST(received_at AS VARCHAR),
+        status,
+        error_code,
+        error_message
+    FROM collection_runs
+"""
+
+
+class DuckDBCollectionRepository:
+    """Persistência imutável dos dados-base das coletas."""
+
+    def __init__(
+        self,
+        connection: duckdb.DuckDBPyConnection,
+    ) -> None:
+        self._connection = connection
+
+    def add(self, collection: CollectionRun) -> None:
+        """Registra a coleta e seu evento inicial atomicamente."""
+
+        if not isinstance(collection, CollectionRun):
+            raise TypeError("collection deve ser CollectionRun.")
+
+        if collection.status not in (
+            CollectionStatus.RECEIVED,
+            CollectionStatus.FAILED,
+        ):
+            raise ValueError(
+                "Uma coleta nova deve iniciar em RECEIVED ou FAILED."
+            )
+
+        if self.get(collection.collection_id) is not None:
+            raise DuplicateCollectionError(
+                "A coleta já está registrada."
+            )
+
+        try:
+            self._connection.execute(
+                """
+                INSERT INTO collection_runs (
+                    collection_id,
+                    source_id,
+                    evidence_id,
+                    provenance_id,
+                    payload_sha256,
+                    request_uri,
+                    symbol,
+                    interval,
+                    price_basis,
+                    parser_version,
+                    requested_at,
+                    received_at,
+                    status,
+                    error_code,
+                    error_message
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    collection.collection_id,
+                    collection.source_id,
+                    collection.evidence_id,
+                    collection.provenance_id,
+                    collection.payload_sha256,
+                    collection.request_uri,
+                    collection.symbol,
+                    collection.interval,
+                    collection.price_basis,
+                    collection.parser_version,
+                    collection.requested_at,
+                    collection.received_at,
+                    collection.status.value,
+                    collection.error_code,
+                    collection.error_message,
+                ],
+            )
+
+            initial_event = CollectionStatusEvent(
+                collection_id=collection.collection_id,
+                sequence_no=1,
+                status=CollectionStatus.RECEIVED,
+                occurred_at=(
+                    collection.received_at or collection.requested_at
+                ),
+            )
+
+            self._insert_event(initial_event)
+
+            if collection.status == CollectionStatus.FAILED:
+                failed_event = CollectionStatusEvent(
+                    collection_id=collection.collection_id,
+                    sequence_no=2,
+                    status=CollectionStatus.FAILED,
+                    occurred_at=(
+                        collection.received_at or collection.requested_at
+                    ),
+                    error_code=collection.error_code,
+                    error_message=collection.error_message,
+                )
+                self._insert_event(failed_event)
+
+        except duckdb.Error as exc:
+            raise PersistenceTransactionError(
+                "Falha ao registrar a coleta e seu histórico inicial."
+            ) from exc
+
+    def _insert_event(self, event: CollectionStatusEvent) -> None:
+        """Insere evento sem iniciar transação própria."""
+
+        self._connection.execute(
+            """
+            INSERT INTO collection_status_events (
+                event_id,
+                collection_id,
+                sequence_no,
+                status,
+                occurred_at,
+                error_code,
+                error_message
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                event.event_id,
+                event.collection_id,
+                event.sequence_no,
+                event.status.value,
+                event.occurred_at,
+                event.error_code,
+                event.error_message,
+            ],
+        )
+
+    def get(self, collection_id: UUID) -> CollectionRun | None:
+        """Recupera uma coleta pelo identificador."""
+
+        try:
+            row = self._connection.execute(
+                _COLLECTION_SELECT
+                + " WHERE collection_id = ?",
+                [collection_id],
+            ).fetchone()
+        except duckdb.Error as exc:
+            raise PersistenceTransactionError(
+                "Falha ao consultar a coleta."
+            ) from exc
+
+        return None if row is None else _collection_from_row(row)
+
+    def list_by_symbol(
+        self,
+        *,
+        symbol: str,
+        limit: int = 100,
+    ) -> tuple[CollectionRun, ...]:
+        """Lista coletas por símbolo, da mais recente para a mais antiga."""
+
+        normalized_symbol = symbol.strip().upper()
+
+        if not normalized_symbol:
+            raise ValueError("symbol não pode ser vazio.")
+
+        if limit < 1:
+            raise ValueError("limit deve ser maior que zero.")
+
+        try:
+            rows = self._connection.execute(
+                _COLLECTION_SELECT
+                + """
+                WHERE symbol = ?
+                ORDER BY requested_at DESC, collection_id DESC
+                LIMIT ?
+                """,
+                [normalized_symbol, limit],
+            ).fetchall()
+        except duckdb.Error as exc:
+            raise PersistenceTransactionError(
+                "Falha ao listar coletas por símbolo."
+            ) from exc
+
+        return tuple(_collection_from_row(row) for row in rows)
+
+
+class DuckDBCollectionStatusEventRepository:
+    """Persistência e validação das transições de estado."""
+
+    _ALLOWED_TRANSITIONS = {
+        CollectionStatus.RECEIVED: {
+            CollectionStatus.NORMALIZED,
+            CollectionStatus.FAILED,
+        },
+        CollectionStatus.NORMALIZED: {
+            CollectionStatus.VALIDATED,
+            CollectionStatus.PARTIAL,
+            CollectionStatus.FAILED,
+        },
+        CollectionStatus.VALIDATED: set(),
+        CollectionStatus.PARTIAL: set(),
+        CollectionStatus.FAILED: set(),
+    }
+
+    def __init__(
+        self,
+        connection: duckdb.DuckDBPyConnection,
+    ) -> None:
+        self._connection = connection
+
+    def add(self, event: CollectionStatusEvent) -> None:
+        """Registra uma transição e atualiza collection_runs."""
+
+        if not isinstance(event, CollectionStatusEvent):
+            raise TypeError("event deve ser CollectionStatusEvent.")
+
+        if event.status == CollectionStatus.RECEIVED:
+            raise ValueError(
+                "RECEIVED é criado automaticamente com a coleta."
+            )
+
+        try:
+            collection_row = self._connection.execute(
+                _COLLECTION_SELECT
+                + " WHERE collection_id = ?",
+                [event.collection_id],
+            ).fetchone()
+
+            if collection_row is None:
+                raise ReferentialIntegrityError(
+                    "A coleta associada ao evento não existe."
+                )
+
+            collection = _collection_from_row(collection_row)
+
+            previous_event = self._connection.execute(
+                """
+                SELECT
+                    sequence_no,
+                    status,
+                    CAST(occurred_at AS VARCHAR)
+                FROM collection_status_events
+                WHERE collection_id = ?
+                ORDER BY sequence_no DESC
+                LIMIT 1
+                """,
+                [event.collection_id],
+            ).fetchone()
+
+            if previous_event is None:
+                raise PersistenceTransactionError(
+                    "A coleta não possui evento inicial."
+                )
+
+            previous_sequence = int(previous_event[0])
+            previous_status = CollectionStatus(previous_event[1])
+            previous_timestamp = _parse_datetime(previous_event[2])
+
+            if event.sequence_no != previous_sequence + 1:
+                raise PersistenceTransactionError(
+                    "A sequência do evento não é consecutiva."
+                )
+
+            if event.status not in self._ALLOWED_TRANSITIONS[previous_status]:
+                raise PersistenceTransactionError(
+                    f"Transição inválida: {previous_status.value} "
+                    f"para {event.status.value}."
+                )
+
+            if (
+                previous_timestamp is not None
+                and event.occurred_at < previous_timestamp
+            ):
+                raise PersistenceTransactionError(
+                    "O evento não pode anteceder o evento anterior."
+                )
+
+            if (
+                event.status != CollectionStatus.FAILED
+                and collection.payload_sha256 is None
+            ):
+                raise PersistenceTransactionError(
+                    "A coleta precisa possuir payload, evidência, "
+                    "proveniência e received_at antes de sair de RECEIVED."
+                )
+
+            self._connection.execute(
+                """
+                UPDATE collection_runs
+                SET
+                    status = ?,
+                    error_code = ?,
+                    error_message = ?
+                WHERE collection_id = ?
+                """,
+                [
+                    event.status.value,
+                    event.error_code,
+                    event.error_message,
+                    event.collection_id,
+                ],
+            )
+
+            self._connection.execute(
+                """
+                INSERT INTO collection_status_events (
+                    event_id,
+                    collection_id,
+                    sequence_no,
+                    status,
+                    occurred_at,
+                    error_code,
+                    error_message
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    event.event_id,
+                    event.collection_id,
+                    event.sequence_no,
+                    event.status.value,
+                    event.occurred_at,
+                    event.error_code,
+                    event.error_message,
+                ],
+            )
+
+        except (PersistenceTransactionError, ReferentialIntegrityError):
+            raise
+        except duckdb.Error as exc:
+            raise PersistenceTransactionError(
+                "Falha ao registrar a transição da coleta."
+            ) from exc
+
+    def list_by_collection(
+        self,
+        collection_id: UUID,
+    ) -> tuple[CollectionStatusEvent, ...]:
+        """Lista eventos em ordem cronológica de sequência."""
+
+        try:
+            rows = self._connection.execute(
+                """
+                SELECT
+                    event_id,
+                    collection_id,
+                    sequence_no,
+                    status,
+                    CAST(occurred_at AS VARCHAR),
+                    error_code,
+                    error_message
+                FROM collection_status_events
+                WHERE collection_id = ?
+                ORDER BY sequence_no
+                """,
+                [collection_id],
+            ).fetchall()
+        except duckdb.Error as exc:
+            raise PersistenceTransactionError(
+                "Falha ao consultar o histórico da coleta."
+            ) from exc
+
+        return tuple(
+            CollectionStatusEvent.model_validate(
+                {
+                    "event_id": row[0],
+                    "collection_id": row[1],
+                    "sequence_no": row[2],
+                    "status": row[3],
+                    "occurred_at": _parse_datetime(row[4]),
+                    "error_code": row[5],
+                    "error_message": row[6],
+                }
+            )
+            for row in rows
+        )
+
+

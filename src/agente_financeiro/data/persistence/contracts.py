@@ -12,6 +12,7 @@ from agente_financeiro.core.evidence import (
 )
 from agente_financeiro.data.persistence.models import (
     CollectionRun,
+    CollectionStatusEvent,
     OHLCVObservation,
     PersistedQualityAssessment,
     RawPayloadRecord,
@@ -77,7 +78,11 @@ class CollectionRepository(Protocol):
     """Contrato para persistência de execuções de coleta."""
 
     def add(self, collection: CollectionRun) -> None:
-        """Registra uma nova execução de coleta."""
+        """Registra uma nova execução de coleta.
+
+        A implementação deve registrar automaticamente o evento inicial
+        RECEIVED na mesma transação da criação da coleta.
+        """
 
     def get(self, collection_id: UUID) -> CollectionRun | None:
         """Recupera uma execução pelo identificador."""
@@ -89,6 +94,27 @@ class CollectionRepository(Protocol):
         limit: int = 100,
     ) -> Sequence[CollectionRun]:
         """Lista coletas de um instrumento."""
+
+
+class CollectionStatusEventRepository(Protocol):
+    """Contrato para persistência do histórico de estados das coletas."""
+
+    def add(self, event: CollectionStatusEvent) -> None:
+        """Registra uma transição válida de estado.
+
+        A implementação deve:
+        - rejeitar a criação manual de eventos RECEIVED;
+        - validar a sequência dos eventos;
+        - validar as transições permitidas;
+        - impedir transições a partir de estados terminais;
+        - atualizar a coleta e inserir o evento atomicamente.
+        """
+
+    def list_by_collection(
+        self,
+        collection_id: UUID,
+    ) -> Sequence[CollectionStatusEvent]:
+        """Lista o histórico de estados de uma coleta."""
 
 
 class ObservationRepository(Protocol):
@@ -129,6 +155,7 @@ class UnitOfWork(Protocol):
     provenances: ProvenanceRepository
 
     collections: CollectionRepository
+    status_events: CollectionStatusEventRepository
     observations: ObservationRepository
     quality_assessments: QualityAssessmentRepository
 

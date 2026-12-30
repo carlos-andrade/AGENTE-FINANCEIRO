@@ -1,4 +1,3 @@
-
 """Unidade de trabalho transacional para DuckDB."""
 
 from __future__ import annotations
@@ -12,6 +11,7 @@ import duckdb
 
 from agente_financeiro.data.persistence.contracts import (
     CollectionRepository,
+    CollectionStatusEventRepository,
     EvidenceRepository,
     ObservationRepository,
     ProvenanceRepository,
@@ -37,6 +37,7 @@ class DuckDBRepositoryBundle:
     provenances: ProvenanceRepository
 
     collections: CollectionRepository
+    status_events: CollectionStatusEventRepository
     observations: ObservationRepository
     quality_assessments: QualityAssessmentRepository
 
@@ -95,6 +96,10 @@ class DuckDBUnitOfWork:
     @property
     def collections(self) -> CollectionRepository:
         return self._get_repositories().collections
+
+    @property
+    def status_events(self) -> CollectionStatusEventRepository:
+        return self._get_repositories().status_events
 
     @property
     def observations(self) -> ObservationRepository:

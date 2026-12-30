@@ -1,3 +1,4 @@
+
 """Contratos, modelos e armazenamento da camada de persistência."""
 
 from agente_financeiro.data.persistence.exceptions import (
@@ -16,6 +17,7 @@ from agente_financeiro.data.persistence.filesystem import (
 from agente_financeiro.data.persistence.models import (
     CollectionRun,
     CollectionStatus,
+    CollectionStatusEvent,
     OHLCVObservation,
     PersistedQualityAssessment,
     PersistedQualityFinding,
@@ -25,6 +27,7 @@ from agente_financeiro.data.persistence.models import (
 __all__ = [
     "CollectionRun",
     "CollectionStatus",
+    "CollectionStatusEvent",
     "DuplicateCollectionError",
     "DuplicateObservationError",
     "FileSystemRawPayloadStore",
