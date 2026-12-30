@@ -26,10 +26,33 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: Checkout repository using SHA-256
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          git init --object-format=sha256 --initial-branch=main .
+
+          git remote add origin \
+            "https://github.com/${GITHUB_REPOSITORY}.git"
+
+          AUTH_HEADER="$(
+            printf 'x-access-token:%s' "$GITHUB_TOKEN" \
+            | base64 -w 0
+          )"
+
+          git \
+            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH_HEADER}" \
+            fetch --no-tags --prune origin "$GITHUB_REF"
+
+          git checkout --detach FETCH_HEAD
+
+          echo "Git object format:"
+          git rev-parse --show-object-format
+
+          echo "Checked out commit:"
+          git rev-parse HEAD
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -38,19 +61,26 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
 
+      - name: Create Python virtual environment
+        run: |
+          python -m venv .venv
+
+          .venv/bin/python --version
+
+          .venv/bin/python -m pip install --upgrade pip
+
       - name: Install project and development dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          .venv/bin/python -m pip install -e ".[dev]"
 
       - name: Check code with Ruff
         run: |
-          ruff check .
+          .venv/bin/python -m ruff check .
 
       - name: Compile source and tests
         run: |
-          python -m compileall -q src tests
+          .venv/bin/python -m compileall -q src tests
 
       - name: Run complete test suite
         run: |
-          pytest -q
+          .venv/bin/python -m pytest -q
