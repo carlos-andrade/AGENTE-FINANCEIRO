@@ -455,3 +455,191 @@ class DuckDBCollectionStatusEventRepository:
         )
 
 
+class DuckDBObservationRepository:
+    """Persistência de observações OHLCV."""
+
+    def __init__(
+        self,
+        connection: duckdb.DuckDBPyConnection,
+    ) -> None:
+        self._connection = connection
+
+    def add_many(
+        self,
+        observations: tuple[OHLCVObservation, ...]
+        | list[OHLCVObservation],
+    ) -> None:
+        """Insere observações sem sobrescrever dados existentes."""
+
+        if not observations:
+            return
+
+        seen_ids: set[UUID] = set()
+        seen_dates: set[tuple[UUID, date]] = set()
+        seen_ordinals: set[tuple[UUID, int]] = set()
+
+        for observation in observations:
+            if not isinstance(observation, OHLCVObservation):
+                raise TypeError(
+                    "Todos os elementos devem ser OHLCVObservation."
+                )
+
+            date_key = (
+                observation.collection_id,
+                observation.trading_date,
+            )
+            ordinal_key = (
+                observation.collection_id,
+                observation.ordinal,
+            )
+
+            if (
+                observation.observation_id in seen_ids
+                or date_key in seen_dates
+                or ordinal_key in seen_ordinals
+            ):
+                raise DuplicateObservationError(
+                    "O lote contém observações duplicadas."
+                )
+
+            seen_ids.add(observation.observation_id)
+            seen_dates.add(date_key)
+            seen_ordinals.add(ordinal_key)
+
+        try:
+            for observation in observations:
+                existing = self._connection.execute(
+                    """
+                    SELECT
+                        collection_id,
+                        symbol,
+                        trading_date,
+                        open,
+                        high,
+                        low,
+                        close,
+                        adjusted_close,
+                        volume,
+                        trades,
+                        price_basis,
+                        ordinal
+                    FROM ohlcv_observations
+                    WHERE observation_id = ?
+                    """,
+                    [observation.observation_id],
+                ).fetchone()
+
+                if existing is not None:
+                    raise DuplicateObservationError(
+                        "O identificador da observação já existe."
+                    )
+
+                try:
+                    self._connection.execute(
+                        """
+                        INSERT INTO ohlcv_observations (
+                            observation_id,
+                            collection_id,
+                            symbol,
+                            trading_date,
+                            open,
+                            high,
+                            low,
+                            close,
+                            adjusted_close,
+                            volume,
+                            trades,
+                            price_basis,
+                            ordinal
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        [
+                            observation.observation_id,
+                            observation.collection_id,
+                            observation.symbol,
+                            observation.trading_date,
+                            observation.open,
+                            observation.high,
+                            observation.low,
+                            observation.close,
+                            observation.adjusted_close,
+                            observation.volume,
+                            observation.trades,
+                            observation.price_basis,
+                            observation.ordinal,
+                        ],
+                    )
+                except duckdb.ConstraintException as exc:
+                    raise DuplicateObservationError(
+                        "A observação viola uma restrição de unicidade "
+                        "ou integridade do schema."
+                    ) from exc
+
+        except (DuplicateObservationError, ReferentialIntegrityError):
+            raise
+        except duckdb.Error as exc:
+            raise PersistenceTransactionError(
+                "Falha ao persistir observações OHLCV."
+            ) from exc
+
+    def list_by_collection(
+        self,
+        collection_id: UUID,
+    ) -> tuple[OHLCVObservation, ...]:
+        """Lista observações em ordem ordinal."""
+
+        try:
+            rows = self._connection.execute(
+                """
+                SELECT
+                    observation_id,
+                    collection_id,
+                    symbol,
+                    trading_date,
+                    open,
+                    high,
+                    low,
+                    close,
+                    adjusted_close,
+                    volume,
+                    trades,
+                    price_basis,
+                    ordinal
+                FROM ohlcv_observations
+                WHERE collection_id = ?
+                ORDER BY ordinal
+                """,
+                [collection_id],
+            ).fetchall()
+        except duckdb.Error as exc:
+            raise PersistenceTransactionError(
+                "Falha ao consultar observações OHLCV."
+            ) from exc
+
+        return tuple(
+            OHLCVObservation.model_validate(
+                {
+                    "observation_id": row[0],
+                    "collection_id": row[1],
+                    "symbol": row[2],
+                    "trading_date": row[3],
+                    "open": Decimal(str(row[4])),
+                    "high": Decimal(str(row[5])),
+                    "low": Decimal(str(row[6])),
+                    "close": Decimal(str(row[7])),
+                    "adjusted_close": (
+                        None
+                        if row[8] is None
+                        else Decimal(str(row[8]))
+                    ),
+                    "volume": Decimal(str(row[9])),
+                    "trades": row[10],
+                    "price_basis": row[11],
+                    "ordinal": row[12],
+                }
+            )
+            for row in rows
+        )
+
+
