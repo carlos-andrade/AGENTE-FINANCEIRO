@@ -555,14 +555,8 @@ class DuckDBCollectionStatusEventRepository:
                 )
 
             # O histórico é append-only.
-            #
-            # NÃO atualizar collection_runs.
-            #
-            # No DuckDB, atualizar uma linha-pai referenciada por
-            # foreign keys pode provocar ConstraintException.
-            #
-            # O estado atual é calculado por _COLLECTION_SELECT,
-            # usando o último evento da collection_status_events.
+            # Não atualizar collection_runs.
+            # O estado atual é calculado por _COLLECTION_SELECT.
 
             self._connection.execute(
                 """

@@ -547,9 +547,7 @@ def test_repository_rejects_invalid_received_transition(
 def test_repository_uses_latest_event_as_current_collection_state(
     repository_context,
 ) -> None:
-    """
-    O último evento determina o estado atual sem atualizar collection_runs.
-    """
+    """O último evento determina o estado sem atualizar collection_runs."""
 
     collection = create_collection(repository_context)
 
@@ -584,12 +582,10 @@ def test_repository_uses_latest_event_as_current_collection_state(
 
     assert base_row is not None
 
-    # A linha-base não é atualizada pela transição.
     assert base_row[0] == CollectionStatus.RECEIVED.value
     assert base_row[1] is None
     assert base_row[2] is None
 
-    # O repositório apresenta o estado corrente derivado do histórico.
     current = collections.get(collection.collection_id)
 
     assert current is not None
