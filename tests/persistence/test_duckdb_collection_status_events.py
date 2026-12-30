@@ -229,7 +229,11 @@ def create_collection(
 
     persist(manager, operation)
 
-    return collections.get(identifier)
+    result = collections.get(identifier)
+
+    assert result is not None
+
+    return result
 
 
 def make_event(
@@ -478,6 +482,63 @@ def test_repository_rejects_invalid_received_transition(
 
     assert updated is not None
     assert updated.status == CollectionStatus.RECEIVED
+
+
+def test_repository_rejects_collection_status_history_mismatch(
+    repository_context,
+) -> None:
+    """Rejeita transição quando estado principal e histórico divergem."""
+
+    collection = create_collection(repository_context)
+
+    connection = repository_context["connection"]
+    manager = repository_context["manager"]
+    status_events = repository_context["status_events"]
+    collections = repository_context["collections"]
+
+    # Simula uma divergência preexistente no estado materializado.
+    connection.execute(
+        """
+        UPDATE collection_runs
+        SET status = ?
+        WHERE collection_id = ?
+        """,
+        [
+            CollectionStatus.NORMALIZED.value,
+            collection.collection_id,
+        ],
+    )
+
+    event = make_event(
+        collection.collection_id,
+        sequence_no=2,
+        status=CollectionStatus.NORMALIZED,
+        occurred_at=collection.received_at + timedelta(seconds=1),
+    )
+
+    with pytest.raises(
+        PersistenceTransactionError,
+        match="diverge do último evento",
+    ):
+        persist(
+            manager,
+            lambda: status_events.add(event),
+        )
+
+    # A tentativa rejeitada não pode inserir um novo evento.
+    events = status_events.list_by_collection(
+        collection.collection_id
+    )
+
+    assert len(events) == 1
+    assert events[0].sequence_no == 1
+    assert events[0].status == CollectionStatus.RECEIVED
+
+    # A tentativa também não deve alterar o estado divergente existente.
+    updated = collections.get(collection.collection_id)
+
+    assert updated is not None
+    assert updated.status == CollectionStatus.NORMALIZED
 
 
 @pytest.mark.parametrize(

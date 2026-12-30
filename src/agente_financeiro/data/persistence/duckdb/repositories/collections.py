@@ -1,3 +1,4 @@
+
 """Repositórios DuckDB para coletas, observações e qualidade."""
 
 from __future__ import annotations
@@ -335,12 +336,23 @@ class DuckDBCollectionStatusEventRepository:
             previous_status = CollectionStatus(previous_event[1])
             previous_timestamp = _parse_datetime(previous_event[2])
 
+            # Integridade cruzada entre o estado materializado
+            # e o último evento persistido no histórico.
+            if collection.status != previous_status:
+                raise PersistenceTransactionError(
+                    "O estado atual da coleta diverge do último evento "
+                    "registrado no histórico."
+                )
+
             if event.sequence_no != previous_sequence + 1:
                 raise PersistenceTransactionError(
                     "A sequência do evento não é consecutiva."
                 )
 
-            if event.status not in self._ALLOWED_TRANSITIONS[previous_status]:
+            if (
+                event.status
+                not in self._ALLOWED_TRANSITIONS[previous_status]
+            ):
                 raise PersistenceTransactionError(
                     f"Transição inválida: {previous_status.value} "
                     f"para {event.status.value}."
