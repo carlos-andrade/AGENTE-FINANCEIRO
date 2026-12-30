@@ -1,5 +1,3 @@
-"""Repositórios DuckDB para coletas, observações e qualidade."""
-
 from __future__ import annotations
 
 import json
