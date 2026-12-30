@@ -643,3 +643,195 @@ class DuckDBObservationRepository:
         )
 
 
+class DuckDBQualityAssessmentRepository:
+    """Persistência de avaliações de qualidade e respectivos achados."""
+
+    def __init__(
+        self,
+        connection: duckdb.DuckDBPyConnection,
+    ) -> None:
+        self._connection = connection
+
+    def add(self, assessment: PersistedQualityAssessment) -> None:
+        """Insere avaliação e achados na mesma transação."""
+
+        if not isinstance(assessment, PersistedQualityAssessment):
+            raise TypeError(
+                "assessment deve ser PersistedQualityAssessment."
+            )
+
+        try:
+            existing = self._connection.execute(
+                """
+                SELECT collection_id
+                FROM quality_assessments
+                WHERE assessment_id = ?
+                """,
+                [assessment.assessment_id],
+            ).fetchone()
+
+            if existing is not None:
+                raise PersistenceTransactionError(
+                    "O identificador da avaliação já existe."
+                )
+
+            self._connection.execute(
+                """
+                INSERT INTO quality_assessments (
+                    assessment_id,
+                    collection_id,
+                    engine_name,
+                    engine_version,
+                    assessed_at,
+                    quality,
+                    observations_count,
+                    structural_validation_passed,
+                    calendar_validation_performed
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    assessment.assessment_id,
+                    assessment.collection_id,
+                    assessment.engine_name,
+                    assessment.engine_version,
+                    assessment.assessed_at,
+                    assessment.quality.value,
+                    assessment.observations_count,
+                    assessment.structural_validation_passed,
+                    assessment.calendar_validation_performed,
+                ],
+            )
+
+            for finding in assessment.findings:
+                self._connection.execute(
+                    """
+                    INSERT INTO quality_findings (
+                        finding_id,
+                        assessment_id,
+                        code,
+                        severity,
+                        message,
+                        field,
+                        symbol,
+                        trading_date,
+                        details_json
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS JSON))
+                    """,
+                    [
+                        finding.finding_id,
+                        assessment.assessment_id,
+                        finding.code.value,
+                        finding.severity.value,
+                        finding.message,
+                        finding.field,
+                        finding.symbol,
+                        finding.trading_date,
+                        json.dumps(
+                            dict(finding.details),
+                            ensure_ascii=False,
+                            allow_nan=False,
+                            separators=(",", ":"),
+                        ),
+                    ],
+                )
+
+        except PersistenceTransactionError:
+            raise
+        except duckdb.ConstraintException as exc:
+            raise ReferentialIntegrityError(
+                "A avaliação ou um achado viola uma restrição "
+                "de integridade ou unicidade."
+            ) from exc
+        except (duckdb.Error, TypeError, ValueError) as exc:
+            raise PersistenceTransactionError(
+                "Falha ao persistir avaliação de qualidade."
+            ) from exc
+
+    def list_by_collection(
+        self,
+        collection_id: UUID,
+    ) -> tuple[PersistedQualityAssessment, ...]:
+        """Recupera avaliações e achados de uma coleta."""
+
+        try:
+            assessment_rows = self._connection.execute(
+                """
+                SELECT
+                    assessment_id,
+                    collection_id,
+                    engine_name,
+                    engine_version,
+                    CAST(assessed_at AS VARCHAR),
+                    quality,
+                    observations_count,
+                    structural_validation_passed,
+                    calendar_validation_performed
+                FROM quality_assessments
+                WHERE collection_id = ?
+                ORDER BY assessed_at, assessment_id
+                """,
+                [collection_id],
+            ).fetchall()
+
+            assessments: list[PersistedQualityAssessment] = []
+
+            for row in assessment_rows:
+                finding_rows = self._connection.execute(
+                    """
+                    SELECT
+                        finding_id,
+                        code,
+                        severity,
+                        message,
+                        field,
+                        symbol,
+                        trading_date,
+                        CAST(details_json AS VARCHAR)
+                    FROM quality_findings
+                    WHERE assessment_id = ?
+                    ORDER BY finding_id
+                    """,
+                    [row[0]],
+                ).fetchall()
+
+                findings = tuple(
+                    PersistedQualityFinding.model_validate(
+                        {
+                            "finding_id": finding_row[0],
+                            "code": finding_row[1],
+                            "severity": finding_row[2],
+                            "message": finding_row[3],
+                            "field": finding_row[4],
+                            "symbol": finding_row[5],
+                            "trading_date": finding_row[6],
+                            "details": json.loads(finding_row[7]),
+                        }
+                    )
+                    for finding_row in finding_rows
+                )
+
+                assessments.append(
+                    PersistedQualityAssessment.model_validate(
+                        {
+                            "assessment_id": row[0],
+                            "collection_id": row[1],
+                            "engine_name": row[2],
+                            "engine_version": row[3],
+                            "assessed_at": _parse_datetime(row[4]),
+                            "quality": row[5],
+                            "observations_count": row[6],
+                            "structural_validation_passed": row[7],
+                            "calendar_validation_performed": row[8],
+                            "findings": findings,
+                        }
+                    )
+                )
+
+            return tuple(assessments)
+
+        except duckdb.Error as exc:
+            raise PersistenceTransactionError(
+                "Falha ao consultar avaliações de qualidade."
+            ) from exc
