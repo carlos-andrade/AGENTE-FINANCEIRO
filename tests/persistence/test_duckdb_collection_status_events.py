@@ -301,6 +301,16 @@ def test_collection_creation_failed_records_received_and_failed(
     assert events[1].sequence_no == 2
     assert events[1].status == CollectionStatus.FAILED
     assert events[1].error_code == "TEST_FAILURE"
+    assert events[1].error_message == "Falha simulada"
+
+    current = repository_context["collections"].get(
+        collection.collection_id
+    )
+
+    assert current is not None
+    assert current.status == CollectionStatus.FAILED
+    assert current.error_code == "TEST_FAILURE"
+    assert current.error_message == "Falha simulada"
 
 
 def test_received_transitions_to_normalized(
@@ -396,6 +406,13 @@ def test_normalized_transitions_to_allowed_terminal_states(
         target_status,
     ]
 
+    if target_status == CollectionStatus.FAILED:
+        assert updated.error_code == "TEST_FAILURE"
+        assert updated.error_message == "Falha simulada"
+    else:
+        assert updated.error_code is None
+        assert updated.error_message is None
+
 
 def test_repository_rejects_manual_received_event(
     repository_context,
@@ -484,10 +501,12 @@ def test_repository_rejects_invalid_received_transition(
     assert updated.status == CollectionStatus.RECEIVED
 
 
-def test_repository_rejects_collection_status_history_mismatch(
+def test_repository_uses_latest_event_as_current_collection_state(
     repository_context,
 ) -> None:
-    """Rejeita transição quando estado principal e histórico divergem."""
+    """
+    O último evento determina o estado atual sem atualizar collection_runs.
+    """
 
     collection = create_collection(repository_context)
 
@@ -496,19 +515,6 @@ def test_repository_rejects_collection_status_history_mismatch(
     status_events = repository_context["status_events"]
     collections = repository_context["collections"]
 
-    # Simula uma divergência preexistente no estado materializado.
-    connection.execute(
-        """
-        UPDATE collection_runs
-        SET status = ?
-        WHERE collection_id = ?
-        """,
-        [
-            CollectionStatus.NORMALIZED.value,
-            collection.collection_id,
-        ],
-    )
-
     event = make_event(
         collection.collection_id,
         sequence_no=2,
@@ -516,29 +522,48 @@ def test_repository_rejects_collection_status_history_mismatch(
         occurred_at=collection.received_at + timedelta(seconds=1),
     )
 
-    with pytest.raises(
-        PersistenceTransactionError,
-        match="diverge do último evento",
-    ):
-        persist(
-            manager,
-            lambda: status_events.add(event),
-        )
+    persist(
+        manager,
+        lambda: status_events.add(event),
+    )
 
-    # A tentativa rejeitada não pode inserir um novo evento.
-    events = status_events.list_by_collection(
+    base_row = connection.execute(
+        """
+        SELECT
+            status,
+            error_code,
+            error_message
+        FROM collection_runs
+        WHERE collection_id = ?
+        """,
+        [collection.collection_id],
+    ).fetchone()
+
+    assert base_row is not None
+
+    # A linha-base não é atualizada pela transição.
+    assert base_row[0] == CollectionStatus.RECEIVED.value
+    assert base_row[1] is None
+    assert base_row[2] is None
+
+    # O repositório apresenta o estado corrente derivado do histórico.
+    current = collections.get(collection.collection_id)
+
+    assert current is not None
+    assert current.status == CollectionStatus.NORMALIZED
+    assert current.error_code is None
+    assert current.error_message is None
+
+    history = status_events.list_by_collection(
         collection.collection_id
     )
 
-    assert len(events) == 1
-    assert events[0].sequence_no == 1
-    assert events[0].status == CollectionStatus.RECEIVED
+    assert [item.sequence_no for item in history] == [1, 2]
 
-    # A tentativa também não deve alterar o estado divergente existente.
-    updated = collections.get(collection.collection_id)
-
-    assert updated is not None
-    assert updated.status == CollectionStatus.NORMALIZED
+    assert [item.status for item in history] == [
+        CollectionStatus.RECEIVED,
+        CollectionStatus.NORMALIZED,
+    ]
 
 
 @pytest.mark.parametrize(
@@ -560,6 +585,7 @@ def test_terminal_state_rejects_further_transitions(
             repository_context,
             status=CollectionStatus.FAILED,
         )
+        next_sequence = 3
     else:
         collection = create_collection(repository_context)
 
@@ -582,19 +608,17 @@ def test_terminal_state_rejects_further_transitions(
             ),
         ]
 
-        persist(
-            repository_context["manager"],
-            lambda: [
+        def operation() -> None:
+            for event in events:
                 repository_context["status_events"].add(event)
-                for event in events
-            ],
-        )
+
+        persist(repository_context["manager"], operation)
+
+        next_sequence = 4
 
     next_event = make_event(
         collection.collection_id,
-        sequence_no=(
-            3 if terminal_status == CollectionStatus.FAILED else 4
-        ),
+        sequence_no=next_sequence,
         status=CollectionStatus.NORMALIZED,
         occurred_at=collection.received_at + timedelta(minutes=1),
     )
@@ -641,6 +665,12 @@ def test_repository_rejects_event_before_previous_timestamp(
             lambda: repository_context["status_events"].add(event),
         )
 
+    events = repository_context["status_events"].list_by_collection(
+        collection.collection_id
+    )
+
+    assert len(events) == 1
+
 
 def test_repository_rejects_event_for_unknown_collection(
     repository_context,
@@ -664,7 +694,7 @@ def test_repository_rejects_event_for_unknown_collection(
 def test_transition_rollback_preserves_collection_and_history(
     repository_context,
 ) -> None:
-    """Rollback deve reverter atualização e inserção do evento."""
+    """Rollback deve reverter a inserção do evento."""
 
     collection = create_collection(repository_context)
 

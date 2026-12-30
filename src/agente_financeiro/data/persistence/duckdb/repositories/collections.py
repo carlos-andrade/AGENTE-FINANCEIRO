@@ -1,3 +1,4 @@
+
 from __future__ import annotations
 
 import json
@@ -67,21 +68,58 @@ def _collection_from_row(row: tuple[object, ...]) -> CollectionRun:
 
 _COLLECTION_SELECT = """
     SELECT
-        collection_id,
-        source_id,
-        evidence_id,
-        provenance_id,
-        payload_sha256,
-        request_uri,
-        symbol,
-        interval,
-        price_basis,
-        parser_version,
-        CAST(requested_at AS VARCHAR),
-        CAST(received_at AS VARCHAR),
-        status,
-        error_code,
-        error_message
+        collection_runs.collection_id,
+        collection_runs.source_id,
+        collection_runs.evidence_id,
+        collection_runs.provenance_id,
+        collection_runs.payload_sha256,
+        collection_runs.request_uri,
+        collection_runs.symbol,
+        collection_runs.interval,
+        collection_runs.price_basis,
+        collection_runs.parser_version,
+        CAST(collection_runs.requested_at AS VARCHAR),
+        CAST(collection_runs.received_at AS VARCHAR),
+
+        COALESCE(
+            (
+                SELECT events.status
+                FROM collection_status_events AS events
+                WHERE
+                    events.collection_id =
+                    collection_runs.collection_id
+                ORDER BY events.sequence_no DESC
+                LIMIT 1
+            ),
+            collection_runs.status
+        ) AS status,
+
+        COALESCE(
+            (
+                SELECT events.error_code
+                FROM collection_status_events AS events
+                WHERE
+                    events.collection_id =
+                    collection_runs.collection_id
+                ORDER BY events.sequence_no DESC
+                LIMIT 1
+            ),
+            collection_runs.error_code
+        ) AS error_code,
+
+        COALESCE(
+            (
+                SELECT events.error_message
+                FROM collection_status_events AS events
+                WHERE
+                    events.collection_id =
+                    collection_runs.collection_id
+                ORDER BY events.sequence_no DESC
+                LIMIT 1
+            ),
+            collection_runs.error_message
+        ) AS error_message
+
     FROM collection_runs
 """
 
@@ -217,7 +255,7 @@ class DuckDBCollectionRepository:
         try:
             row = self._connection.execute(
                 _COLLECTION_SELECT
-                + " WHERE collection_id = ?",
+                + " WHERE collection_runs.collection_id = ?",
                 [collection_id],
             ).fetchone()
         except duckdb.Error as exc:
@@ -247,8 +285,10 @@ class DuckDBCollectionRepository:
             rows = self._connection.execute(
                 _COLLECTION_SELECT
                 + """
-                WHERE symbol = ?
-                ORDER BY requested_at DESC, collection_id DESC
+                WHERE collection_runs.symbol = ?
+                ORDER BY
+                    collection_runs.requested_at DESC,
+                    collection_runs.collection_id DESC
                 LIMIT ?
                 """,
                 [normalized_symbol, limit],
@@ -262,7 +302,7 @@ class DuckDBCollectionRepository:
 
 
 class DuckDBCollectionStatusEventRepository:
-    """Persistência e validação das transições de estado."""
+    """Persistência append-only e validação das transições de estado."""
 
     _ALLOWED_TRANSITIONS = {
         CollectionStatus.RECEIVED: {
@@ -286,7 +326,12 @@ class DuckDBCollectionStatusEventRepository:
         self._connection = connection
 
     def add(self, event: CollectionStatusEvent) -> None:
-        """Registra uma transição e atualiza collection_runs."""
+        """
+        Registra uma transição exclusivamente por inserção de evento.
+
+        O estado atual da coleta é derivado do último evento persistido.
+        A linha-base de collection_runs não é atualizada.
+        """
 
         if not isinstance(event, CollectionStatusEvent):
             raise TypeError("event deve ser CollectionStatusEvent.")
@@ -299,7 +344,7 @@ class DuckDBCollectionStatusEventRepository:
         try:
             collection_row = self._connection.execute(
                 _COLLECTION_SELECT
-                + " WHERE collection_id = ?",
+                + " WHERE collection_runs.collection_id = ?",
                 [event.collection_id],
             ).fetchone()
 
@@ -333,8 +378,6 @@ class DuckDBCollectionStatusEventRepository:
             previous_status = CollectionStatus(previous_event[1])
             previous_timestamp = _parse_datetime(previous_event[2])
 
-            # Integridade cruzada entre o estado materializado
-            # e o último evento persistido no histórico.
             if collection.status != previous_status:
                 raise PersistenceTransactionError(
                     "O estado atual da coleta diverge do último evento "
@@ -364,30 +407,29 @@ class DuckDBCollectionStatusEventRepository:
                 )
 
             if (
-                event.status != CollectionStatus.FAILED
-                and collection.payload_sha256 is None
+                previous_status == CollectionStatus.RECEIVED
+                and event.status != CollectionStatus.FAILED
+                and (
+                    collection.payload_sha256 is None
+                    or collection.evidence_id is None
+                    or collection.provenance_id is None
+                    or collection.received_at is None
+                )
             ):
                 raise PersistenceTransactionError(
                     "A coleta precisa possuir payload, evidência, "
                     "proveniência e received_at antes de sair de RECEIVED."
                 )
 
-            self._connection.execute(
-                """
-                UPDATE collection_runs
-                SET
-                    status = ?,
-                    error_code = ?,
-                    error_message = ?
-                WHERE collection_id = ?
-                """,
-                [
-                    event.status.value,
-                    event.error_code,
-                    event.error_message,
-                    event.collection_id,
-                ],
-            )
+            # O histórico é append-only.
+            #
+            # NÃO atualizar collection_runs.
+            #
+            # No DuckDB, atualizar uma linha-pai referenciada por
+            # foreign keys pode provocar ConstraintException.
+            #
+            # O estado atual é calculado por _COLLECTION_SELECT,
+            # usando o último evento da collection_status_events.
 
             self._connection.execute(
                 """

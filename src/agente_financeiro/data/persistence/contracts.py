@@ -82,10 +82,18 @@ class CollectionRepository(Protocol):
 
         A implementação deve registrar automaticamente o evento inicial
         RECEIVED na mesma transação da criação da coleta.
+
+        O registro-base da coleta deve preservar os dados originais
+        da execução. O estado corrente é obtido pelo histórico de
+        CollectionStatusEvent, quando disponível.
         """
 
     def get(self, collection_id: UUID) -> CollectionRun | None:
-        """Recupera uma execução pelo identificador."""
+        """Recupera uma execução pelo identificador.
+
+        O estado retornado deve refletir o último evento persistido
+        no histórico de estados da coleta.
+        """
 
     def list_by_symbol(
         self,
@@ -97,24 +105,44 @@ class CollectionRepository(Protocol):
 
 
 class CollectionStatusEventRepository(Protocol):
-    """Contrato para persistência do histórico de estados das coletas."""
+    """Contrato para persistência append-only dos estados das coletas."""
 
     def add(self, event: CollectionStatusEvent) -> None:
         """Registra uma transição válida de estado.
 
         A implementação deve:
+
         - rejeitar a criação manual de eventos RECEIVED;
-        - validar a sequência dos eventos;
-        - validar as transições permitidas;
+        - validar a sequência consecutiva dos eventos;
+        - validar as transições permitidas pela máquina de estados;
         - impedir transições a partir de estados terminais;
-        - atualizar a coleta e inserir o evento atomicamente.
+        - validar a ordem cronológica dos eventos;
+        - exigir payload, evidência, proveniência e received_at
+          antes de permitir a saída de RECEIVED para NORMALIZED;
+        - permitir a transição para FAILED conforme as regras
+          da máquina de estados;
+        - inserir o novo evento sem sobrescrever eventos anteriores;
+        - manter o histórico append-only;
+        - utilizar o último evento persistido como fonte de verdade
+          para determinar o estado corrente da coleta.
+
+        A implementação não deve atualizar a linha-base de
+        collection_runs durante uma transição de estado.
+
+        A inserção do evento deve participar da mesma transação
+        da unidade de trabalho (UnitOfWork), garantindo atomicidade
+        com as demais operações transacionais.
         """
 
     def list_by_collection(
         self,
         collection_id: UUID,
     ) -> Sequence[CollectionStatusEvent]:
-        """Lista o histórico de estados de uma coleta."""
+        """Lista o histórico de estados de uma coleta.
+
+        Os eventos devem ser retornados em ordem crescente
+        de sequence_no, preservando a sequência histórica.
+        """
 
 
 class ObservationRepository(Protocol):
