@@ -66,6 +66,134 @@ def _collection_from_row(row: tuple[object, ...]) -> CollectionRun:
     )
 
 
+def _validate_collection_integrity(
+    connection: duckdb.DuckDBPyConnection,
+    collection: CollectionRun,
+) -> None:
+    """
+    Valida os vínculos semânticos das referências de uma coleta.
+
+    A validação não cria, altera ou corrige registros relacionados.
+
+    Uma coleta FAILED sem resposta recebida pode ser persistida
+    sem payload, evidência e proveniência.
+
+    Quando os dados de resposta estão presentes, todos os vínculos
+    precisam corresponder aos registros persistidos.
+    """
+
+    references = (
+        collection.payload_sha256,
+        collection.evidence_id,
+        collection.provenance_id,
+        collection.received_at,
+    )
+
+    if all(value is None for value in references):
+        return
+
+    if any(value is None for value in references):
+        raise ReferentialIntegrityError(
+            "A coleta possui referências incompletas: payload, "
+            "evidência, proveniência e received_at devem estar "
+            "todos presentes ou todos ausentes."
+        )
+
+    try:
+        provenance = connection.execute(
+            """
+            SELECT
+                source_id,
+                payload_sha256
+            FROM provenance_records
+            WHERE provenance_id = ?
+            """,
+            [collection.provenance_id],
+        ).fetchone()
+
+        if provenance is None:
+            raise ReferentialIntegrityError(
+                "A proveniência informada pela coleta não existe."
+            )
+
+        provenance_source_id = provenance[0]
+        provenance_payload_sha256 = provenance[1]
+
+        if provenance_source_id != collection.source_id:
+            raise ReferentialIntegrityError(
+                "A proveniência pertence a uma fonte diferente "
+                "da fonte informada na coleta."
+            )
+
+        if provenance_payload_sha256 != collection.payload_sha256:
+            raise ReferentialIntegrityError(
+                "O SHA-256 do payload da coleta diverge do SHA-256 "
+                "registrado na proveniência."
+            )
+
+        evidence = connection.execute(
+            """
+            SELECT source_id
+            FROM evidence_records
+            WHERE evidence_id = ?
+            """,
+            [collection.evidence_id],
+        ).fetchone()
+
+        if evidence is None:
+            raise ReferentialIntegrityError(
+                "A evidência informada pela coleta não existe."
+            )
+
+        if evidence[0] != collection.source_id:
+            raise ReferentialIntegrityError(
+                "A evidência pertence a uma fonte diferente "
+                "da fonte informada na coleta."
+            )
+
+        evidence_relation = connection.execute(
+            """
+            SELECT EXISTS (
+                SELECT 1
+                FROM provenance_evidence
+                WHERE provenance_id = ?
+                  AND evidence_id = ?
+            )
+            """,
+            [
+                collection.provenance_id,
+                collection.evidence_id,
+            ],
+        ).fetchone()
+
+        if evidence_relation is None or not evidence_relation[0]:
+            raise ReferentialIntegrityError(
+                "A evidência da coleta não está vinculada "
+                "à proveniência informada."
+            )
+
+        raw_payload = connection.execute(
+            """
+            SELECT 1
+            FROM raw_payloads
+            WHERE payload_sha256 = ?
+            """,
+            [collection.payload_sha256],
+        ).fetchone()
+
+        if raw_payload is None:
+            raise ReferentialIntegrityError(
+                "O payload bruto referenciado pela coleta não existe."
+            )
+
+    except ReferentialIntegrityError:
+        raise
+    except duckdb.Error as exc:
+        raise PersistenceTransactionError(
+            "Falha ao validar a integridade semântica da coleta."
+        ) from exc
+
+
 _COLLECTION_SELECT = """
     SELECT
         collection_runs.collection_id,
@@ -151,6 +279,11 @@ class DuckDBCollectionRepository:
             raise DuplicateCollectionError(
                 "A coleta já está registrada."
             )
+
+        _validate_collection_integrity(
+            self._connection,
+            collection,
+        )
 
         try:
             self._connection.execute(
