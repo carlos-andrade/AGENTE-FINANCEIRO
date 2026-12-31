@@ -1,6 +1,6 @@
 """Testes do estado operacional da aplicação."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -87,7 +87,7 @@ def test_state_is_immutable() -> None:
 
 
 def test_state_accepts_explicit_timestamp() -> None:
-    timestamp = datetime(2026, 12, 31, 12, 0, tzinfo=timezone.utc)
+    timestamp = datetime(2026, 12, 31, 12, 0, tzinfo=UTC)
 
     state = ApplicationState().begin_query(
         "PETR4",
