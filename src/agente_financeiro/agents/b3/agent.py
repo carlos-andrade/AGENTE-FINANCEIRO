@@ -41,7 +41,6 @@ from agente_financeiro.core.evidence import (
     IngestionMethod,
     ProvenanceRecord,
 )
-from agente_financeiro.data.quality import OHLCVQualityEngine
 
 B3_AGENT_ID = "b3.market"
 B3_TASK_VALIDATE = "b3.market.validate"
@@ -67,8 +66,6 @@ class B3MarketAgent:
         self._metadata = metadata
         self._bdi_provider = bdi_provider
         self._bdi_metadata: B3BDIProviderMetadata | None = None
-
-        self._quality_engine = OHLCVQualityEngine()
 
         if bdi_provider is not None:
             bdi_metadata = bdi_provider.metadata
@@ -102,7 +99,11 @@ class B3MarketAgent:
         raise ValueError("Tipo de tarefa não suportado.")
 
     def _execute_ohlcv(self, request: TaskRequest) -> TaskResult:
-        """Executa consulta OHLCV, preserva proveniência e avalia qualidade."""
+        """Coleta OHLCV, aplica filtros e preserva a proveniência.
+
+        A avaliação de qualidade OHLCV é responsabilidade exclusiva
+        do B3AgentExecutor.
+        """
 
         try:
             query = B3MarketQuery.model_validate(
@@ -196,11 +197,6 @@ class B3MarketAgent:
                 )
             )
 
-            quality_report = self._quality_engine.evaluate(
-                symbol=query.symbol,
-                bars=filtered_bars,
-            )
-
         except Exception as exc:
             return self._failed_result(
                 request,
@@ -228,10 +224,6 @@ class B3MarketAgent:
             provider_result
         )
 
-        quality_details = quality_report.model_dump(
-            mode="json"
-        )
-
         if not ordered_bars:
             data_reference = DataReference(
                 source_id=self._metadata.source.source_id,
@@ -240,7 +232,7 @@ class B3MarketAgent:
                 collected_at=received_at,
                 frequency=DataFrequency.DAILY,
                 unit=self._metadata.unit,
-                quality=quality_report.quality,
+                quality=DataQuality.UNVERIFIED,
                 evidence_ids=(evidence_id,),
                 provenance_ids=(provenance_id,),
             )
@@ -252,7 +244,6 @@ class B3MarketAgent:
                 "records_returned": 0,
                 "data_origin": self._metadata.source.namespace,
                 "is_synthetic": self._metadata.is_synthetic,
-                "quality_report": quality_details,
             }
 
             if provider_details is not None:
@@ -290,7 +281,6 @@ class B3MarketAgent:
                                 if upper_date
                                 else None
                             ),
-                            "quality": quality_report.quality.value,
                         },
                     ),
                 ),
@@ -311,46 +301,14 @@ class B3MarketAgent:
             collected_at=received_at,
             frequency=DataFrequency.DAILY,
             unit=self._metadata.unit,
-            quality=quality_report.quality,
+            quality=DataQuality.UNVERIFIED,
             evidence_ids=(evidence_id,),
             provenance_ids=(provenance_id,),
         )
 
         warnings: tuple[ContractWarning, ...] = ()
 
-        if quality_report.quality == DataQuality.INVALID:
-            finding_codes = sorted(
-                {
-                    finding.code.value
-                    for finding in quality_report.findings
-                    if finding.severity.value == "error"
-                }
-            )
-
-            warnings = (
-                ContractWarning(
-                    code="B3_OHLCV_QUALITY_INVALID",
-                    message=(
-                        "O motor de qualidade identificou erros "
-                        "estruturais nos dados OHLCV."
-                    ),
-                    severity=WarningSeverity.ERROR,
-                    details={
-                        "finding_codes": finding_codes,
-                        "findings_count": len(
-                            quality_report.findings
-                        ),
-                        "structural_validation_passed": (
-                            quality_report.structural_validation_passed
-                        ),
-                        "calendar_validation_performed": (
-                            quality_report.calendar_validation_performed
-                        ),
-                    },
-                ),
-            )
-
-        elif self._metadata.is_synthetic:
+        if self._metadata.is_synthetic:
             warnings = (
                 ContractWarning(
                     code="SYNTHETIC_FIXTURE",
@@ -368,7 +326,6 @@ class B3MarketAgent:
             "records_returned": len(ordered_bars),
             "data_origin": self._metadata.source.namespace,
             "is_synthetic": self._metadata.is_synthetic,
-            "quality_report": quality_details,
             "bars": [
                 self._serialize_bar(bar)
                 for bar in ordered_bars
@@ -382,11 +339,7 @@ class B3MarketAgent:
             task_id=request.task_id,
             agent_id=B3_AGENT_ID,
             domain=Domain.B3,
-            status=(
-                TaskStatus.FAILED
-                if quality_report.quality == DataQuality.INVALID
-                else TaskStatus.SUCCESS
-            ),
+            status=TaskStatus.SUCCESS,
             generated_at=generated_at,
             data_as_of=data_as_of,
             result=result_data,
