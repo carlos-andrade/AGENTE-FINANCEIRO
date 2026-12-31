@@ -1,6 +1,10 @@
+
 """Testes do armazenamento bruto imutável em sistema de arquivos."""
 
+from __future__ import annotations
+
 import hashlib
+import os
 from pathlib import Path
 
 import pytest
@@ -317,3 +321,151 @@ def test_read_rejects_directory_at_payload_address(
 
     with pytest.raises(PayloadIntegrityError):
         store.read(payload_hash)
+
+
+def test_read_rejects_symbolic_link(
+    tmp_path: Path,
+) -> None:
+    store = FileSystemRawPayloadStore(tmp_path)
+
+    payload = b"expected-payload"
+    payload_hash = hashlib.sha256(payload).hexdigest()
+
+    destination = expected_path(tmp_path, payload)
+    destination.parent.mkdir(parents=True)
+
+    external_file = tmp_path / "external.payload"
+    external_file.write_bytes(payload)
+
+    try:
+        destination.symlink_to(external_file)
+    except (OSError, NotImplementedError):
+        pytest.skip(
+            "O sistema operacional não permite criar links simbólicos."
+        )
+
+    with pytest.raises(PayloadIntegrityError):
+        store.read(payload_hash)
+
+
+def test_read_detects_replacement_between_lstat_and_open(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = FileSystemRawPayloadStore(tmp_path)
+
+    payload = b"expected-payload"
+    payload_hash = hashlib.sha256(payload).hexdigest()
+
+    destination = expected_path(tmp_path, payload)
+    destination.parent.mkdir(parents=True)
+    destination.write_bytes(payload)
+
+    external_file = tmp_path / "external.payload"
+    external_file.write_bytes(payload)
+
+    original_open = os.open
+    replacement_performed = False
+
+    def replacing_open(
+        path: str | bytes | os.PathLike[str],
+        flags: int,
+        *args: object,
+        **kwargs: object,
+    ) -> int:
+        nonlocal replacement_performed
+
+        if Path(path) == destination and not replacement_performed:
+            replacement_performed = True
+            destination.unlink()
+
+            try:
+                destination.symlink_to(external_file)
+            except (OSError, NotImplementedError):
+                pytest.skip(
+                    "O sistema operacional não permite criar links simbólicos."
+                )
+
+        return original_open(
+            path,
+            flags,
+            *args,
+            **kwargs,
+        )
+
+    monkeypatch.setattr(os, "open", replacing_open)
+
+    with pytest.raises(PayloadIntegrityError):
+        store.read(payload_hash)
+
+    assert replacement_performed is True
+
+
+def test_store_rejects_symbolic_link_at_existing_address(
+    tmp_path: Path,
+) -> None:
+    store = FileSystemRawPayloadStore(tmp_path)
+
+    payload = b"expected-payload"
+    destination = expected_path(tmp_path, payload)
+
+    destination.parent.mkdir(parents=True)
+
+    external_file = tmp_path / "external.payload"
+    external_file.write_bytes(payload)
+
+    try:
+        destination.symlink_to(external_file)
+    except (OSError, NotImplementedError):
+        pytest.skip(
+            "O sistema operacional não permite criar links simbólicos."
+        )
+
+    with pytest.raises(ImmutablePayloadConflictError):
+        store.store(
+            payload=payload,
+            media_type="application/octet-stream",
+        )
+
+
+def test_read_detects_corruption_after_safe_open(
+    tmp_path: Path,
+) -> None:
+    store = FileSystemRawPayloadStore(tmp_path)
+
+    original_payload = b"original-content"
+
+    record = store.store(
+        payload=original_payload,
+        media_type="application/octet-stream",
+    )
+
+    destination = expected_path(tmp_path, original_payload)
+    destination.write_bytes(b"corrupted-content")
+
+    with pytest.raises(PayloadIntegrityError):
+        store.read(record.payload_sha256)
+
+
+def test_store_preserves_existing_payload_after_deduplication(
+    tmp_path: Path,
+) -> None:
+    store = FileSystemRawPayloadStore(tmp_path)
+
+    payload = b"immutable-payload"
+
+    first = store.store(
+        payload=payload,
+        media_type="application/octet-stream",
+    )
+
+    second = store.store(
+        payload=payload,
+        media_type="application/octet-stream",
+    )
+
+    destination = expected_path(tmp_path, payload)
+
+    assert first.payload_sha256 == second.payload_sha256
+    assert destination.read_bytes() == payload
+    assert store.read(first.payload_sha256) == payload
