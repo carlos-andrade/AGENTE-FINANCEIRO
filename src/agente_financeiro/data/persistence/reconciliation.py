@@ -1,9 +1,9 @@
-
 """Auditoria somente leitura da integridade dos payloads persistidos."""
 
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import stat
 from dataclasses import dataclass
@@ -194,7 +194,6 @@ class RawPayloadReconciliationService:
 
         try:
             repository = DuckDBRawPayloadRepository(connection)
-
             records = repository.list_all()
 
             return {
@@ -288,7 +287,10 @@ class RawPayloadReconciliationService:
             )
 
             try:
-                metadata = path.lstat()
+                payload = self._read_regular_file_safely(
+                    path=path,
+                    root=root,
+                )
 
             except OSError as exc:
                 entries.append(
@@ -299,39 +301,8 @@ class RawPayloadReconciliationService:
                         byte_size=None,
                         is_regular_file=False,
                         error=(
-                            "Não foi possível consultar o objeto: "
-                            f"{exc}"
-                        ),
-                    )
-                )
-                continue
-
-            if not stat.S_ISREG(metadata.st_mode):
-                entries.append(
-                    PhysicalPayloadEntry(
-                        path=str(path),
-                        declared_sha256=declared_hash,
-                        actual_sha256=None,
-                        byte_size=None,
-                        is_regular_file=False,
-                        error="O objeto não é um arquivo regular.",
-                    )
-                )
-                continue
-
-            try:
-                payload = path.read_bytes()
-
-            except OSError as exc:
-                entries.append(
-                    PhysicalPayloadEntry(
-                        path=str(path),
-                        declared_sha256=declared_hash,
-                        actual_sha256=None,
-                        byte_size=None,
-                        is_regular_file=True,
-                        error=(
-                            "Não foi possível ler o arquivo: "
+                            "Não foi possível ler o arquivo "
+                            "com segurança: "
                             f"{exc}"
                         ),
                     )
@@ -353,6 +324,129 @@ class RawPayloadReconciliationService:
             temporary_files_ignored,
             tuple(scan_errors),
         )
+
+    @staticmethod
+    def _read_regular_file_safely(
+        *,
+        path: Path,
+        root: Path,
+    ) -> bytes:
+        """Abre e lê um arquivo verificando sua identidade e integridade.
+
+        A validação utiliza o descritor efetivamente aberto. O O_NOFOLLOW
+        é aplicado quando disponibilizado pelo sistema operacional.
+
+        A comparação entre lstat e fstat fornece uma proteção adicional
+        contra substituição do objeto entre a inspeção e a abertura.
+        """
+
+        try:
+            relative_path = path.relative_to(root)
+
+        except ValueError as exc:
+            raise OSError(
+                "O objeto está fora da raiz do armazenamento."
+            ) from exc
+
+        current_directory = root
+
+        for directory_name in relative_path.parts[:-1]:
+            current_directory = current_directory / directory_name
+
+            try:
+                directory_metadata = current_directory.lstat()
+
+            except OSError as exc:
+                raise OSError(
+                    "Não foi possível validar um diretório ancestral."
+                ) from exc
+
+            if not stat.S_ISDIR(directory_metadata.st_mode):
+                raise OSError(
+                    "Um diretório ancestral não é um diretório regular."
+                )
+
+        try:
+            metadata_before = path.lstat()
+
+        except OSError as exc:
+            raise OSError(
+                "Não foi possível consultar o objeto antes da abertura."
+            ) from exc
+
+        if not stat.S_ISREG(metadata_before.st_mode):
+            raise OSError(
+                "O objeto não é um arquivo regular."
+            )
+
+        flags = os.O_RDONLY
+
+        flags |= getattr(os, "O_BINARY", 0)
+        flags |= getattr(os, "O_NOFOLLOW", 0)
+
+        descriptor: int | None = None
+
+        try:
+            descriptor = os.open(path, flags)
+
+            opened_metadata = os.fstat(descriptor)
+
+            if not stat.S_ISREG(opened_metadata.st_mode):
+                raise OSError(
+                    "O descritor aberto não corresponde a um "
+                    "arquivo regular."
+                )
+
+            if (
+                metadata_before.st_dev != opened_metadata.st_dev
+                or metadata_before.st_ino != opened_metadata.st_ino
+            ):
+                raise OSError(
+                    "O objeto foi substituído entre a inspeção "
+                    "e a abertura."
+                )
+
+            with os.fdopen(descriptor, "rb") as file:
+                descriptor = None
+
+                payload = file.read()
+                metadata_after = os.fstat(file.fileno())
+
+            if not stat.S_ISREG(metadata_after.st_mode):
+                raise OSError(
+                    "O objeto deixou de ser um arquivo regular."
+                )
+
+            if (
+                opened_metadata.st_dev != metadata_after.st_dev
+                or opened_metadata.st_ino != metadata_after.st_ino
+            ):
+                raise OSError(
+                    "A identidade do arquivo mudou durante a leitura."
+                )
+
+            if (
+                opened_metadata.st_size != metadata_after.st_size
+                or opened_metadata.st_mtime_ns
+                != metadata_after.st_mtime_ns
+                or opened_metadata.st_ctime_ns
+                != metadata_after.st_ctime_ns
+            ):
+                raise OSError(
+                    "O arquivo foi modificado durante a leitura."
+                )
+
+            if len(payload) != metadata_after.st_size:
+                raise OSError(
+                    "O tamanho lido diverge do tamanho informado "
+                    "pelo descritor."
+                )
+
+            return payload
+
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
 
     @staticmethod
     def _declared_hash_from_path(
