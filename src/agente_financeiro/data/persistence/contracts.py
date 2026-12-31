@@ -43,6 +43,9 @@ class RawPayloadRepository(Protocol):
     def get(self, payload_sha256: str) -> RawPayloadRecord | None:
         """Recupera metadados pelo SHA-256."""
 
+    def list_all(self) -> Sequence[RawPayloadRecord]:
+        """Lista todos os metadados em ordem determinística."""
+
 
 class SourceRepository(Protocol):
     """Contrato para persistência de fontes."""
