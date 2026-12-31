@@ -2,14 +2,23 @@
 from __future__ import annotations
 
 import tkinter as tk
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from tkinter import ttk
+
+from agente_financeiro.application import (
+    ApplicationController,
+    ApplicationEventType,
+)
+from agente_financeiro.core.contracts import TaskStatus
 
 
 class AgenteFinanceiroPreview:
-    """Interface gráfica demonstrativa do AGENTE FINANCEIRO.
+    """Interface gráfica do AGENTE FINANCEIRO.
 
-    Os dados exibidos nesta versão são exclusivamente ilustrativos.
-    Nenhuma conexão real com provedores, bancos ou agentes é realizada.
+    As páginas gerais permanecem demonstrativas. A página Mercado B3
+    permite consultas históricas reais sob demanda pela BRAPI, fonte
+    pública secundária e não oficial da B3.
     """
 
     BG = "#0B1220"
@@ -43,10 +52,22 @@ class AgenteFinanceiroPreview:
         self.nav_buttons: dict[str, tk.Button] = {}
         self.market_table: ttk.Treeview | None = None
         self.market_status: tk.Label | None = None
+        self.market_query_button: tk.Button | None = None
+        self.market_symbol_var: tk.StringVar | None = None
+        self.market_audit_label: tk.Label | None = None
+
+        self.application_controller = ApplicationController()
+        self._closing = False
+        self._poll_after_id: str | None = None
 
         self._configure_styles()
         self._build_layout()
+        self.root.protocol("WM_DELETE_WINDOW", self._on_close)
         self.show_page("Dashboard")
+        self._poll_after_id = self.root.after(
+            100,
+            self._poll_application_events,
+        )
 
     def _configure_styles(self) -> None:
         style = ttk.Style(self.root)
@@ -296,7 +317,7 @@ class AgenteFinanceiroPreview:
 
         tk.Label(
             right,
-            text="DEMO • SEM DADOS REAIS",
+            text="B3 • BRAPI SOB DEMANDA",
             bg=self.PANEL,
             fg=self.ORANGE,
             padx=12,
@@ -305,6 +326,12 @@ class AgenteFinanceiroPreview:
         ).pack(side="left")
 
     def clear_content(self) -> None:
+        self.market_table = None
+        self.market_status = None
+        self.market_query_button = None
+        self.market_symbol_var = None
+        self.market_audit_label = None
+
         for widget in self.content.winfo_children():
             widget.destroy()
 
@@ -592,7 +619,10 @@ class AgenteFinanceiroPreview:
 
         tk.Label(
             right,
-            text="Nenhum dado real está sendo coletado ou processado.",
+            text=(
+                "Este painel permanece demonstrativo. Consultas históricas "
+                "reais estão disponíveis sob demanda na página Mercado B3."
+            ),
             wraplength=250,
             justify="left",
             bg=self.PANEL,
@@ -644,7 +674,10 @@ class AgenteFinanceiroPreview:
         self._section_title(
             self.content,
             "Mercado B3",
-            "Consulta histórica demonstrativa de ativos brasileiros.",
+            (
+                "Histórico diário consultado sob demanda pela BRAPI, "
+                "fonte pública secundária e não oficial da B3."
+            ),
         )
 
         controls = tk.Frame(
@@ -666,11 +699,11 @@ class AgenteFinanceiroPreview:
             font=("Segoe UI", 8, "bold"),
         ).pack(side="left")
 
-        symbol = tk.StringVar(value="PETR4")
+        self.market_symbol_var = tk.StringVar(value="PETR4")
 
         entry = tk.Entry(
             controls,
-            textvariable=symbol,
+            textvariable=self.market_symbol_var,
             bg=self.PANEL_ALT,
             fg=self.TEXT,
             insertbackground=self.TEXT,
@@ -707,26 +740,38 @@ class AgenteFinanceiroPreview:
             padx=8,
         )
 
-        tk.Button(
+        self.market_query_button = tk.Button(
             controls,
-            text="CONSULTAR DEMO",
+            text="CONSULTAR BRAPI",
             bg=self.ACCENT,
             fg="white",
             relief="flat",
             padx=15,
             pady=8,
             cursor="hand2",
-            command=lambda: self._demo_query(symbol.get()),
-        ).pack(
+            command=lambda: self._start_market_query(
+                self.market_symbol_var.get(),
+                {
+                    "1 mês": "1mo",
+                    "3 meses": "3mo",
+                    "6 meses": "6mo",
+                    "1 ano": "1y",
+                }.get(period.get(), "1y"),
+            ),
+        )
+        self.market_query_button.pack(
             side="left",
             padx=15,
         )
 
         self.market_status = tk.Label(
             self.content,
-            text="Dados fictícios para demonstração da interface.",
+            text=(
+                "Pronto para consultar. Nenhuma cotação foi carregada "
+                "nesta sessão."
+            ),
             bg=self.BG,
-            fg=self.ORANGE,
+            fg=self.MUTED,
             font=("Segoe UI", 9),
         )
         self.market_status.pack(
@@ -785,7 +830,6 @@ class AgenteFinanceiroPreview:
         )
 
         self.market_table = table
-        self._demo_query("PETR4")
 
         info = tk.Frame(
             self.content,
@@ -806,59 +850,399 @@ class AgenteFinanceiroPreview:
             font=("Segoe UI", 9, "bold"),
         ).pack(anchor="w")
 
-        tk.Label(
+        self.market_audit_label = tk.Label(
             info,
             text=(
-                "Origem: DEMO | Evidência: SIMULADA | "
-                "Calendário: NÃO VALIDADO | "
-                "Qualidade: NÃO REPRESENTA UMA CONSULTA REAL"
+                "Origem: NÃO CONSULTADA | Evidência: NÃO DISPONÍVEL | "
+                "Proveniência: NÃO DISPONÍVEL"
             ),
             bg=self.PANEL,
-            fg=self.ORANGE,
+            fg=self.MUTED,
             font=("Segoe UI", 9),
             wraplength=950,
             justify="left",
-        ).pack(
+        )
+        self.market_audit_label.pack(
             anchor="w",
             pady=10,
         )
 
-    def _demo_query(self, symbol: str) -> None:
-        if self.market_table is None or self.market_status is None:
-            return
+        self._render_current_market_state()
+
+    def _start_market_query(
+        self,
+        symbol: str,
+        history_range: str,
+    ) -> None:
+        """Solicita consulta histórica sem bloquear a interface."""
 
         normalized_symbol = symbol.strip().upper()
 
         if not normalized_symbol:
-            self.market_status.config(
-                text="Informe um ticker para a demonstração.",
-                fg=self.RED,
+            self._set_market_status(
+                "Informe um ticker válido.",
+                self.RED,
             )
             return
 
-        self.market_table.delete(
-            *self.market_table.get_children()
+        accepted = self.application_controller.start_query(
+            symbol=normalized_symbol,
+            history_range=history_range,
         )
 
-        rows = [
-            ("29/12/2026", "38,10", "38,80", "37,90", "38,50", "12.500.000"),
-            ("28/12/2026", "37,70", "38,20", "37,50", "38,10", "10.800.000"),
-            ("23/12/2026", "37,40", "37,90", "37,10", "37,70", "9.700.000"),
-            ("22/12/2026", "37,80", "38,00", "37,20", "37,40", "11.200.000"),
-            ("21/12/2026", "37,20", "37,90", "37,00", "37,80", "8.900.000"),
-        ]
+        if not accepted:
+            self._set_market_status(
+                "Já existe uma consulta em execução ou o controlador "
+                "foi encerrado.",
+                self.ORANGE,
+            )
+            return
 
-        for row in rows:
-            self.market_table.insert(
-                "",
-                "end",
-                values=row,
+        if self.market_table is not None:
+            self.market_table.delete(
+                *self.market_table.get_children()
             )
 
-        self.market_status.config(
-            text=f"{normalized_symbol} | Registros fictícios carregados.",
-            fg=self.ORANGE,
+        if self.market_audit_label is not None:
+            self.market_audit_label.config(
+                text=(
+                    "Origem: CONSULTA EM ANDAMENTO | "
+                    "Evidência: PENDENTE | Proveniência: PENDENTE"
+                ),
+                fg=self.ORANGE,
+            )
+
+        self._set_market_status(
+            f"Consultando {normalized_symbol} pela BRAPI. Aguarde...",
+            self.ORANGE,
         )
+        self._set_market_controls_enabled(False)
+
+    def _poll_application_events(self) -> None:
+        """Consome eventos na thread principal do Tkinter."""
+
+        if self._closing:
+            return
+
+        try:
+            events = self.application_controller.drain_events()
+
+            for event in events:
+                if event.event_type is ApplicationEventType.QUERY_STARTED:
+                    self._set_market_status(
+                        f"Consulta iniciada: {event.symbol}.",
+                        self.ORANGE,
+                    )
+
+                elif event.event_type is ApplicationEventType.QUERY_COMPLETED:
+                    self._set_market_controls_enabled(True)
+
+                    if event.result is not None:
+                        self._display_market_result(event.result)
+
+                elif event.event_type is ApplicationEventType.QUERY_FAILED:
+                    self._set_market_controls_enabled(True)
+                    self._set_market_status(
+                        f"Falha na consulta de {event.symbol}: {event.error}",
+                        self.RED,
+                    )
+
+                    if self.market_audit_label is not None:
+                        self.market_audit_label.config(
+                            text=(
+                                "Origem: BRAPI | Consulta não concluída | "
+                                "Evidência e proveniência não confirmadas."
+                            ),
+                            fg=self.RED,
+                        )
+
+        finally:
+            if not self._closing:
+                self._poll_after_id = self.root.after(
+                    100,
+                    self._poll_application_events,
+                )
+
+    def _display_market_result(self, task_result) -> None:
+        """Valida o envelope e apresenta somente dados rastreáveis."""
+
+        if task_result.status is not TaskStatus.SUCCESS:
+            warning_messages = [
+                warning.message
+                for warning in task_result.warnings
+            ]
+            detail = " ".join(warning_messages) or (
+                "O agente B3 não concluiu a consulta."
+            )
+            self._set_market_status(
+                f"Consulta não concluída: {detail}",
+                self.RED,
+            )
+            return
+
+        data = task_result.result
+
+        if not isinstance(data, dict):
+            self._set_market_status(
+                "Resultado inválido: conteúdo estruturado ausente.",
+                self.RED,
+            )
+            return
+
+        required_fields = (
+            "symbol",
+            "bars",
+            "records_returned",
+            "data_origin",
+            "is_synthetic",
+            "source_request_uri",
+            "source_payload_sha256",
+            "source_received_at",
+            "price_basis",
+            "provider_interval",
+        )
+
+        missing_fields = [
+            field
+            for field in required_fields
+            if field not in data or data[field] is None
+        ]
+
+        payload_hash = data.get("source_payload_sha256")
+        valid_hash = (
+            isinstance(payload_hash, str)
+            and len(payload_hash) == 64
+            and all(
+                character in "0123456789abcdef"
+                for character in payload_hash
+            )
+        )
+
+        source_uri = data.get("source_request_uri")
+        valid_source_uri = (
+            isinstance(source_uri, str)
+            and source_uri.startswith("https://")
+        )
+
+        bars = data.get("bars")
+        valid_bars = isinstance(bars, (list, tuple))
+
+        records_returned = data.get("records_returned")
+        valid_record_count = (
+            isinstance(records_returned, int)
+            and not isinstance(records_returned, bool)
+            and valid_bars
+            and records_returned == len(bars)
+        )
+
+        valid_references = False
+        if task_result.sources and task_result.evidence_ids and task_result.provenance_ids:
+            source_reference = task_result.sources[0]
+            valid_references = (
+                bool(set(task_result.evidence_ids).intersection(
+                    source_reference.evidence_ids
+                ))
+                and bool(set(task_result.provenance_ids).intersection(
+                    source_reference.provenance_ids
+                ))
+            )
+
+        integrity_valid = (
+            not missing_fields
+            and data.get("is_synthetic") is False
+            and valid_hash
+            and valid_source_uri
+            and valid_record_count
+            and valid_references
+            and isinstance(data.get("data_origin"), str)
+            and bool(data.get("data_origin").strip())
+        )
+
+        if not integrity_valid:
+            details = []
+
+            if missing_fields:
+                details.append(
+                    "Campos ausentes: " + ", ".join(missing_fields)
+                )
+            if not valid_hash:
+                details.append("Hash SHA-256 inválido.")
+            if not valid_source_uri:
+                details.append("URI da fonte inválida.")
+            if not valid_record_count:
+                details.append("Quantidade de registros inconsistente.")
+            if not valid_references:
+                details.append(
+                    "Referências de fonte, evidência ou proveniência ausentes."
+                )
+            if data.get("is_synthetic") is not False:
+                details.append("A origem sintética não foi descartada.")
+
+            self._set_market_status(
+                "Falha na validação de integridade. " + " ".join(details),
+                self.RED,
+            )
+            return
+
+        expected_symbol = self.application_controller.state.symbol
+        if data.get("symbol") != expected_symbol:
+            self._set_market_status(
+                "Falha de integridade: o símbolo retornado diverge "
+                "do símbolo solicitado.",
+                self.RED,
+            )
+            return
+
+        try:
+            formatted_rows = []
+
+            for bar in bars:
+                if not isinstance(bar, dict):
+                    raise ValueError("Registro OHLCV inválido.")
+
+                trading_date = date.fromisoformat(
+                    str(bar["trading_date"])
+                )
+
+                formatted_rows.append(
+                    (
+                        trading_date.strftime("%d/%m/%Y"),
+                        self._format_market_decimal(bar["open"]),
+                        self._format_market_decimal(bar["high"]),
+                        self._format_market_decimal(bar["low"]),
+                        self._format_market_decimal(bar["close"]),
+                        self._format_market_decimal(bar["volume"]),
+                    )
+                )
+
+        except (KeyError, TypeError, ValueError, InvalidOperation) as exc:
+            self._set_market_status(
+                f"Falha ao interpretar os registros OHLCV: {exc}",
+                self.RED,
+            )
+            return
+
+        if self.market_table is not None:
+            self.market_table.delete(
+                *self.market_table.get_children()
+            )
+
+            for row in reversed(formatted_rows):
+                self.market_table.insert(
+                    "",
+                    "end",
+                    values=row,
+                )
+
+        source_name = str(data["data_origin"])
+        price_basis = str(data["price_basis"])
+        provider_interval = str(data["provider_interval"])
+        received_at = str(data["source_received_at"])
+
+        self._set_market_status(
+            (
+                f"{expected_symbol} | {len(formatted_rows)} registros "
+                "| Fonte secundária BRAPI | Consulta concluída."
+            ),
+            self.GREEN,
+        )
+
+        if self.market_audit_label is not None:
+            self.market_audit_label.config(
+                text=(
+                    f"Origem: {source_name} | "
+                    f"Base de preço: {price_basis} | "
+                    f"Intervalo: {provider_interval} | "
+                    f"Recebido em: {received_at} | "
+                    f"SHA-256: {payload_hash} | "
+                    f"Evidências: {len(task_result.evidence_ids)} | "
+                    f"Proveniências: {len(task_result.provenance_ids)}"
+                ),
+                fg=self.GREEN,
+            )
+
+    @staticmethod
+    def _format_market_decimal(value: object) -> str:
+        """Formata Decimal sem arredondar e usa separadores brasileiros."""
+
+        try:
+            number = Decimal(str(value))
+        except (InvalidOperation, ValueError) as exc:
+            raise ValueError("Valor numérico inválido.") from exc
+
+        if not number.is_finite():
+            raise ValueError("Valor numérico não finito.")
+
+        formatted = format(number, ",f")
+        return (
+            formatted
+            .replace(",", "\\0")
+            .replace(".", ",")
+            .replace("\\0", ".")
+        )
+
+    def _render_current_market_state(self) -> None:
+        """Restaura o estado da consulta ao abrir novamente a página B3."""
+
+        state = self.application_controller.state
+
+        if state.is_busy:
+            self._set_market_status(
+                f"Consulta de {state.symbol} em andamento...",
+                self.ORANGE,
+            )
+            self._set_market_controls_enabled(False)
+            return
+
+        self._set_market_controls_enabled(True)
+
+        if state.last_result is not None:
+            self._display_market_result(state.last_result)
+        elif state.last_error is not None:
+            self._set_market_status(
+                state.last_error,
+                self.RED,
+            )
+
+    def _set_market_status(
+        self,
+        message: str,
+        color: str,
+    ) -> None:
+        if (
+            self.market_status is not None
+            and self.market_status.winfo_exists()
+        ):
+            self.market_status.config(
+                text=message,
+                fg=color,
+            )
+
+    def _set_market_controls_enabled(self, enabled: bool) -> None:
+        if (
+            self.market_query_button is not None
+            and self.market_query_button.winfo_exists()
+        ):
+            self.market_query_button.config(
+                state="normal" if enabled else "disabled"
+            )
+
+    def _on_close(self) -> None:
+        """Encerra o controlador antes de destruir a janela."""
+
+        if self._closing:
+            return
+
+        self._closing = True
+
+        if self._poll_after_id is not None:
+            try:
+                self.root.after_cancel(self._poll_after_id)
+            except tk.TclError:
+                pass
+
+        self.application_controller.close(wait=False)
+        self.root.destroy()
 
     def _agents_page(self) -> None:
         self._section_title(
