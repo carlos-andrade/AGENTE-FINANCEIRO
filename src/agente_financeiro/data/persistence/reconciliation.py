@@ -1,3 +1,4 @@
+
 """Auditoria somente leitura da integridade dos payloads persistidos."""
 
 from __future__ import annotations
@@ -11,9 +12,16 @@ from pathlib import Path
 
 import duckdb
 
+from agente_financeiro.data.persistence.duckdb.repositories.raw_payload import (
+    DuckDBRawPayloadRepository,
+)
+from agente_financeiro.data.persistence.exceptions import (
+    PersistenceTransactionError,
+)
 from agente_financeiro.data.persistence.filesystem import (
     FileSystemRawPayloadStore,
 )
+from agente_financeiro.data.persistence.models import RawPayloadRecord
 
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
@@ -141,9 +149,9 @@ class RawPayloadReconciliationService:
                 ReconciliationFinding(
                     status=ReconciliationStatus.MISSING_FILE,
                     payload_sha256=payload_hash,
-                    storage_uri=record["storage_uri"],
+                    storage_uri=record.storage_uri,
                     physical_path=None,
-                    database_byte_size=record["byte_size"],
+                    database_byte_size=record.byte_size,
                     physical_byte_size=None,
                     message=(
                         "O DuckDB possui metadados para este payload, "
@@ -170,54 +178,35 @@ class RawPayloadReconciliationService:
 
     def _load_database_records(
         self,
-    ) -> dict[str, dict[str, object]]:
-        """Consulta os metadados sem permitir escrita no DuckDB."""
+    ) -> dict[str, RawPayloadRecord]:
+        """Consulta os metadados pelo contrato do repositório."""
 
         try:
             connection = duckdb.connect(
                 database=self._database_path,
                 read_only=True,
             )
+
         except duckdb.Error as exc:
             raise RuntimeError(
                 "Não foi possível abrir o DuckDB em modo somente leitura."
             ) from exc
 
         try:
-            try:
-                rows = connection.execute(
-                    """
-                    SELECT
-                        payload_sha256,
-                        storage_uri,
-                        byte_size
-                    FROM raw_payloads
-                    ORDER BY payload_sha256
-                    """
-                ).fetchall()
+            repository = DuckDBRawPayloadRepository(connection)
 
-            except duckdb.Error as exc:
-                raise RuntimeError(
-                    "Não foi possível consultar a tabela raw_payloads."
-                ) from exc
+            records = repository.list_all()
 
-            records: dict[str, dict[str, object]] = {}
+            return {
+                record.payload_sha256: record
+                for record in records
+            }
 
-            for row in rows:
-                payload_hash = str(row[0])
-
-                if not _SHA256_PATTERN.fullmatch(payload_hash):
-                    raise RuntimeError(
-                        "O DuckDB contém um SHA-256 inválido "
-                        "na tabela raw_payloads."
-                    )
-
-                records[payload_hash] = {
-                    "storage_uri": str(row[1]),
-                    "byte_size": int(row[2]),
-                }
-
-            return records
+        except PersistenceTransactionError as exc:
+            raise RuntimeError(
+                "Não foi possível consultar os metadados "
+                "dos payloads brutos."
+            ) from exc
 
         finally:
             connection.close()
@@ -398,7 +387,7 @@ class RawPayloadReconciliationService:
         self,
         *,
         entry: PhysicalPayloadEntry,
-        database_records: dict[str, dict[str, object]],
+        database_records: dict[str, RawPayloadRecord],
         database_hashes_seen: set[str],
     ) -> ReconciliationFinding:
         """Compara um objeto físico com seu registro DuckDB."""
@@ -423,13 +412,13 @@ class RawPayloadReconciliationService:
                 status=ReconciliationStatus.INVALID_OBJECT,
                 payload_sha256=payload_hash,
                 storage_uri=(
-                    str(database_record["storage_uri"])
+                    database_record.storage_uri
                     if database_record is not None
                     else None
                 ),
                 physical_path=entry.path,
                 database_byte_size=(
-                    int(database_record["byte_size"])
+                    database_record.byte_size
                     if database_record is not None
                     else None
                 ),
@@ -457,8 +446,8 @@ class RawPayloadReconciliationService:
                 ),
             )
 
-        database_size = int(database_record["byte_size"])
-        database_uri = str(database_record["storage_uri"])
+        database_size = database_record.byte_size
+        database_uri = database_record.storage_uri
 
         if entry.actual_sha256 != payload_hash:
             return ReconciliationFinding(
