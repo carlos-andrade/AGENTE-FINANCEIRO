@@ -1,3 +1,4 @@
+
 """Testes da interface de linha de comando."""
 
 import pytest
@@ -12,6 +13,7 @@ def test_doctor_returns_success(capsys) -> None:
 
     assert result == 0
     assert "Diagnóstico concluído sem falhas." in captured.out
+    assert "VERIFICAÇÕES DO AMBIENTE" in captured.out
 
 
 def test_agents_command_lists_only_registered_b3(capsys) -> None:
@@ -24,6 +26,7 @@ def test_agents_command_lists_only_registered_b3(capsys) -> None:
     assert "international" in captured.out
     assert "macro" in captured.out
     assert "crypto" in captured.out
+    assert "AGENTES OPERACIONAIS" in captured.out
 
 
 def test_b3_demo_identifies_synthetic_data(capsys) -> None:
@@ -35,7 +38,9 @@ def test_b3_demo_identifies_synthetic_data(capsys) -> None:
     assert "TODOS OS DADOS DESTA EXECUÇÃO SÃO SINTÉTICOS" in captured.out
     assert "agente-financeiro-test-fixture" in captured.out
     assert "SYNTHETIC_FIXTURE" in captured.out
-    assert '"is_synthetic": true' in captured.out
+    assert "RESUMO DO RESULTADO B3" in captured.out
+    assert "Dados sintéticos" in captured.out
+    assert "RASTREABILIDADE" in captured.out
 
 
 def test_main_dispatches_demo_command(monkeypatch, capsys) -> None:

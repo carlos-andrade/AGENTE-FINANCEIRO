@@ -1,11 +1,21 @@
+
 """Componentes de apresentação tabular do AGENTE FINANCEIRO."""
 
 from collections.abc import Mapping, Sequence
-from typing import Any
+from datetime import date, datetime
+from decimal import Decimal
+from enum import Enum
+from uuid import UUID
+
+from agente_financeiro.agents.b3.models import B3OHLCVBar
+from agente_financeiro.core.contracts import (
+    ContractWarning,
+    TaskResult,
+)
 
 
-def _normalize(value: Any) -> str:
-    """Converte valores em texto legível, sem inventar conteúdo."""
+def _normalize(value: object) -> str:
+    """Converte valores em texto legível e determinístico."""
 
     if value is None:
         return "—"
@@ -13,16 +23,31 @@ def _normalize(value: Any) -> str:
     if isinstance(value, bool):
         return "Sim" if value else "Não"
 
+    if isinstance(value, Enum):
+        return str(value.value)
+
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+
+    if isinstance(value, Decimal):
+        return format(value, "f")
+
+    if isinstance(value, UUID):
+        return str(value)
+
     if isinstance(value, Mapping):
+        items = sorted(value.items(), key=lambda item: str(item[0]))
         return "; ".join(
             f"{key}: {_normalize(item)}"
-            for key, item in value.items()
-        )
+            for key, item in items
+        ) or "—"
 
-    if isinstance(value, (list, tuple, set)):
-        if not value:
-            return "—"
-        return ", ".join(_normalize(item) for item in value)
+    if isinstance(value, (set, frozenset)):
+        normalized = sorted(_normalize(item) for item in value)
+        return ", ".join(normalized) or "—"
+
+    if isinstance(value, (list, tuple)):
+        return ", ".join(_normalize(item) for item in value) or "—"
 
     return str(value)
 
@@ -30,12 +55,14 @@ def _normalize(value: Any) -> str:
 def print_table(
     title: str,
     headers: Sequence[str],
-    rows: Sequence[Sequence[Any]],
+    rows: Sequence[Sequence[object]],
 ) -> None:
     """Exibe tabela alinhada no terminal."""
 
-    normalized_headers = [_normalize(value) for value in headers]
+    if not headers:
+        raise ValueError("A tabela deve possuir pelo menos uma coluna.")
 
+    normalized_headers = [_normalize(value) for value in headers]
     normalized_rows = [
         [_normalize(value) for value in row]
         for row in rows
@@ -48,10 +75,7 @@ def print_table(
             "Todas as linhas devem possuir o mesmo número de colunas."
         )
 
-    widths = [
-        len(header)
-        for header in normalized_headers
-    ]
+    widths = [len(header) for header in normalized_headers]
 
     for row in normalized_rows:
         for index, value in enumerate(row):
@@ -90,9 +114,9 @@ def print_table(
 
 def print_key_value_table(
     title: str,
-    values: Mapping[str, Any],
+    values: Mapping[str, object],
 ) -> None:
-    """Exibe informações de diagnóstico em duas colunas."""
+    """Exibe informações em duas colunas."""
 
     print_table(
         title=title,
@@ -105,9 +129,9 @@ def print_key_value_table(
 
 
 def print_ohlcv_table(
-    bars: Sequence[Mapping[str, Any]],
+    bars: Sequence[B3OHLCVBar | Mapping[str, object]],
 ) -> None:
-    """Exibe candles OHLCV serializados pelo contrato B3."""
+    """Exibe candles OHLCV preservando a precisão dos valores."""
 
     headers = (
         "DATA",
@@ -124,8 +148,20 @@ def print_ohlcv_table(
     rows = []
 
     for bar in bars:
-        rows.append(
-            (
+        if isinstance(bar, B3OHLCVBar):
+            values = (
+                bar.trading_date,
+                bar.symbol,
+                bar.open,
+                bar.high,
+                bar.low,
+                bar.close,
+                bar.adjusted_close,
+                bar.volume,
+                bar.trades,
+            )
+        else:
+            values = (
                 bar.get("trading_date"),
                 bar.get("symbol"),
                 bar.get("open"),
@@ -136,7 +172,8 @@ def print_ohlcv_table(
                 bar.get("volume"),
                 bar.get("trades"),
             )
-        )
+
+        rows.append(values)
 
     print_table(
         title="HISTÓRICO OHLCV",
@@ -145,7 +182,7 @@ def print_ohlcv_table(
     )
 
 
-def print_task_table(result: Any) -> None:
+def print_task_table(result: TaskResult) -> None:
     """Exibe o resumo estruturado de uma execução."""
 
     print_key_value_table(
@@ -153,15 +190,17 @@ def print_task_table(result: Any) -> None:
         {
             "Task ID": result.task_id,
             "Agente": result.agent_id,
-            "Domínio": result.domain.value,
-            "Status": result.status.value,
+            "Domínio": result.domain,
+            "Status": result.status,
             "Gerado em": result.generated_at,
             "Dados até": result.data_as_of,
         },
     )
 
 
-def print_warnings_table(warnings: Sequence[Any]) -> None:
+def print_warnings_table(
+    warnings: Sequence[ContractWarning],
+) -> None:
     """Exibe advertências e diagnósticos em formato tabular."""
 
     if not warnings:
@@ -175,7 +214,7 @@ def print_warnings_table(warnings: Sequence[Any]) -> None:
 
         rows.append(
             (
-                warning.severity.value,
+                warning.severity,
                 warning.code,
                 warning.message,
                 details.get("error_type"),
@@ -202,8 +241,8 @@ def print_warnings_table(warnings: Sequence[Any]) -> None:
     )
 
 
-def print_provenance_table(result: Any) -> None:
-    """Exibe a rastreabilidade disponível no resultado."""
+def print_provenance_table(result: TaskResult) -> None:
+    """Exibe as referências de dados e a rastreabilidade disponível."""
 
     rows = []
 
@@ -211,11 +250,14 @@ def print_provenance_table(result: Any) -> None:
         rows.append(
             (
                 source.source_id,
-                source.data_kind.value,
-                source.frequency.value,
-                source.quality.value,
+                source.data_kind,
+                source.frequency,
+                source.quality,
                 source.data_as_of,
+                source.published_at,
                 source.collected_at,
+                source.unit,
+                source.currency,
             )
         )
 
@@ -228,7 +270,10 @@ def print_provenance_table(result: Any) -> None:
                 "FREQUÊNCIA",
                 "QUALIDADE",
                 "DATA DOS DADOS",
+                "PUBLICADO EM",
                 "COLETADO EM",
+                "UNIDADE",
+                "MOEDA",
             ),
             rows=rows,
         )
@@ -244,7 +289,7 @@ def print_provenance_table(result: Any) -> None:
     )
 
 
-def print_b3_result_table(result: Any) -> None:
+def print_b3_result_table(result: TaskResult) -> None:
     """Apresenta o resultado B3 conforme os dados efetivamente recebidos."""
 
     if result.result is None:
@@ -271,11 +316,13 @@ def print_b3_result_table(result: Any) -> None:
 
     bars = data.get("bars", [])
 
-    if bars:
+    if isinstance(bars, (list, tuple)) and bars:
         print_ohlcv_table(bars)
 
-    if data.get("raw_values"):
+    raw_values = data.get("raw_values")
+
+    if isinstance(raw_values, Mapping) and raw_values:
         print_key_value_table(
             "VALORES BRUTOS BDI",
-            data["raw_values"],
+            raw_values,
         )

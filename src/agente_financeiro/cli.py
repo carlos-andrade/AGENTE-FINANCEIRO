@@ -3,7 +3,6 @@
 
 import argparse
 import importlib.metadata
-import json
 import logging
 import os
 import sys
@@ -19,9 +18,17 @@ from agente_financeiro.agents.b3.brapi import (
 )
 from agente_financeiro.core.contracts import (
     ContractWarning,
+    TaskResult,
     TaskStatus,
 )
 from agente_financeiro.core.enums import Domain
+from agente_financeiro.presentation import (
+    print_b3_result_table,
+    print_key_value_table,
+    print_provenance_table,
+    print_task_table,
+    print_warnings_table,
+)
 from agente_financeiro.runtime import (
     build_b3_demo_request,
     build_b3_history_request,
@@ -29,14 +36,6 @@ from agente_financeiro.runtime import (
 )
 
 LOGGER = logging.getLogger("agente_financeiro")
-
-WARNING_DIAGNOSTIC_FIELDS = (
-    "error_type",
-    "exception_type",
-    "http_status_code",
-    "cause_type",
-    "provider_message",
-)
 
 
 def _resource_root() -> Path:
@@ -97,29 +96,22 @@ def _configure_logging() -> None:
 
 
 def _print_warning(warning: ContractWarning) -> None:
-    """Exibe advertências e diagnósticos técnicos permitidos pelo contrato."""
+    """Exibe uma advertência individual."""
 
-    print(
-        f"[{warning.severity.value}] "
-        f"{warning.code}: {warning.message}"
-    )
-
-    for field in WARNING_DIAGNOSTIC_FIELDS:
-        value = warning.details.get(field)
-
-        if value is None:
-            continue
-
-        print(f"    {field}: {value}")
+    print_warnings_table((warning,))
 
 
-def _print_task_summary(result: object) -> None:
-    """Exibe os identificadores e o estado de uma tarefa."""
+def _print_task_summary(result: TaskResult) -> None:
+    """Exibe a identificação estruturada de uma execução."""
 
-    print(f"Task ID: {result.task_id}")
-    print(f"Agente: {result.agent_id}")
-    print(f"Domínio: {result.domain.value}")
-    print(f"Status: {result.status.value}")
+    print_task_table(result)
+
+
+def _print_execution_diagnostics(result: TaskResult) -> None:
+    """Exibe advertências e referências de rastreabilidade."""
+
+    print_warnings_table(result.warnings)
+    print_provenance_table(result)
 
 
 def run_doctor() -> int:
@@ -189,17 +181,32 @@ def run_doctor() -> int:
             "Falha ao verificar a composição do runtime."
         )
 
-    for description, successful, detail in checks:
-        status = "OK" if successful else "FALHA"
-        print(f"[{status}] {description}: {detail}")
+    rows = [
+        (
+            "OK" if successful else "FALHA",
+            description,
+            detail,
+        )
+        for description, successful, detail in checks
+    ]
+
+    print_key_value_table(
+        "VERIFICAÇÕES DO AMBIENTE",
+        {
+            description: (
+                f"{'OK' if successful else 'FALHA'} — {detail}"
+            )
+            for description, successful, detail in checks
+        },
+    )
 
     try:
         pyinstaller_version = importlib.metadata.version("pyinstaller")
-        print(f"[INFO] PyInstaller: {pyinstaller_version}")
+        print(f"\n[INFO] PyInstaller: {pyinstaller_version}")
 
     except importlib.metadata.PackageNotFoundError:
         print(
-            "[INFO] PyInstaller não instalado. "
+            "\n[INFO] PyInstaller não instalado. "
             "Necessário somente para construir o executável."
         )
 
@@ -231,16 +238,35 @@ def run_agents() -> int:
         print("Nenhum agente registrado.")
         return 0
 
+    rows = []
+
     for agent in agents:
         domains = sorted(
             domain.value for domain in agent.supported_domains
         )
         task_types = sorted(agent.supported_task_types)
 
-        print(f"\nIdentificador: {agent.agent_id}")
-        print(f"Habilitado: {'Sim' if agent.enabled else 'Não'}")
-        print(f"Domínios: {', '.join(domains)}")
-        print(f"Tarefas: {', '.join(task_types)}")
+        rows.append(
+            (
+                agent.agent_id,
+                "Sim" if agent.enabled else "Não",
+                ", ".join(domains),
+                ", ".join(task_types),
+            )
+        )
+
+    from agente_financeiro.presentation import print_table
+
+    print_table(
+        title="AGENTES OPERACIONAIS",
+        headers=(
+            "IDENTIFICADOR",
+            "HABILITADO",
+            "DOMÍNIOS",
+            "TIPOS DE TAREFA",
+        ),
+        rows=rows,
+    )
 
     implemented_domains = {
         domain
@@ -285,9 +311,7 @@ def run_b3_demo() -> int:
 
     if result.status != TaskStatus.SUCCESS:
         print("\nA demonstração não foi concluída com sucesso.")
-
-        for warning in result.warnings:
-            _print_warning(warning)
+        _print_execution_diagnostics(result)
 
         LOGGER.error(
             "Demonstração B3 encerrada com status %s.",
@@ -308,21 +332,8 @@ def run_b3_demo() -> int:
 
     print("\n=== RESULTADO SINTÉTICO ===")
 
-    print(
-        json.dumps(
-            result.result,
-            ensure_ascii=False,
-            indent=2,
-            default=str,
-        )
-    )
-
-    print("\n=== RASTREABILIDADE ===")
-    print(f"Evidências: {len(result.evidence_ids)}")
-    print(f"Proveniências: {len(result.provenance_ids)}")
-
-    for warning in result.warnings:
-        _print_warning(warning)
+    print_b3_result_table(result)
+    _print_execution_diagnostics(result)
 
     LOGGER.info(
         "Demonstração B3 concluída. task_id=%s records=%s synthetic=true",
@@ -382,9 +393,7 @@ def run_b3_history(
             provider.close()
 
     _print_task_summary(result)
-
-    for warning in result.warnings:
-        _print_warning(warning)
+    print_warnings_table(result.warnings)
 
     if result.result is None:
         print("\nA consulta não produziu um resultado utilizável.")
@@ -399,20 +408,22 @@ def run_b3_history(
 
     print("\n=== RESULTADO DA CONSULTA ===")
 
-    print(
-        json.dumps(
-            result.result,
-            ensure_ascii=False,
-            indent=2,
-            default=str,
-        )
-    )
+    print_b3_result_table(result)
 
     print("\n=== RASTREABILIDADE ===")
-    print(f"Fonte: {source_metadata.source.publisher}")
-    print(f"Classificação: {source_metadata.source.tier.value}")
-    print(f"Evidências: {len(result.evidence_ids)}")
-    print(f"Proveniências: {len(result.provenance_ids)}")
+
+    print_key_value_table(
+        "IDENTIFICAÇÃO DA FONTE",
+        {
+            "Fonte": source_metadata.source.publisher,
+            "Classificação": source_metadata.source.tier,
+            "Namespace": source_metadata.source.namespace,
+            "Evidências": len(result.evidence_ids),
+            "Proveniências": len(result.provenance_ids),
+        },
+    )
+
+    print_provenance_table(result)
 
     if result.status != TaskStatus.SUCCESS:
         print("\nA consulta não foi concluída integralmente.")
