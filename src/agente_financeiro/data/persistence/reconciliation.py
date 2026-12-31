@@ -15,7 +15,6 @@ from agente_financeiro.data.persistence.filesystem import (
     FileSystemRawPayloadStore,
 )
 
-
 _SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 
