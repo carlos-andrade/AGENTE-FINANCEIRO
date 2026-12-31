@@ -28,7 +28,7 @@ def database_path(tmp_path):
 
 
 def create_database(database_path):
-    """Cria a tabela mínima necessária para os testes de reconciliação."""
+    """Cria a tabela mínima necessária para os testes."""
     with duckdb.connect(str(database_path)) as connection:
         connection.execute(
             """
@@ -294,11 +294,17 @@ def test_reconciliation_fails_when_database_table_is_missing(
     database_path,
     payload_store,
 ):
-    # Cria um banco válido, mas sem a tabela raw_payloads.
+    # Banco válido, mas sem a tabela raw_payloads.
     with duckdb.connect(str(database_path)):
         pass
 
     service = create_service(database_path, payload_store)
 
-    with pytest.raises(duckdb.CatalogException):
+    with pytest.raises(
+        RuntimeError,
+        match="Não foi possível consultar a tabela raw_payloads",
+    ) as exc_info:
         service.reconcile()
+
+    # Confirma que o RuntimeError preservou a exceção original.
+    assert isinstance(exc_info.value.__cause__, duckdb.CatalogException)
