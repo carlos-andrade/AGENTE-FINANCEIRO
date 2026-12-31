@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from datetime import datetime
 
 import duckdb
@@ -114,7 +115,52 @@ class DuckDBRawPayloadRepository:
         if row is None:
             return None
 
-        timestamp_text = row[5].replace(" ", "T", 1)
+        return self._record_from_row(row)
+
+    def list_all(self) -> Sequence[RawPayloadRecord]:
+        """Lista todos os metadados em ordem determinística."""
+
+        try:
+            rows = self._connection.execute(
+                """
+                SELECT
+                    payload_sha256,
+                    storage_uri,
+                    media_type,
+                    byte_size,
+                    compression,
+                    CAST(created_at AS VARCHAR)
+                FROM raw_payloads
+                ORDER BY payload_sha256
+                """
+            ).fetchall()
+
+        except duckdb.Error as exc:
+            raise PersistenceTransactionError(
+                "Não foi possível listar os metadados "
+                "dos payloads brutos no DuckDB."
+            ) from exc
+
+        return tuple(
+            self._record_from_row(row)
+            for row in rows
+        )
+
+    @staticmethod
+    def _record_from_row(
+        row: tuple[object, ...],
+    ) -> RawPayloadRecord:
+        """Converte uma linha DuckDB em RawPayloadRecord."""
+
+        timestamp_value = row[5]
+
+        if not isinstance(timestamp_value, str):
+            raise PersistenceTransactionError(
+                "O DuckDB retornou um timestamp em formato inválido "
+                "para os metadados do payload bruto."
+            )
+
+        timestamp_text = timestamp_value.replace(" ", "T", 1)
 
         # DuckDB pode apresentar o UTC como +00.
         # datetime.fromisoformat exige o offset completo +00:00.
@@ -126,19 +172,20 @@ class DuckDBRawPayloadRepository:
 
         try:
             created_at = datetime.fromisoformat(timestamp_text)
-        except ValueError as exc:
-            raise PersistenceTransactionError(
-                "O DuckDB retornou um timestamp inválido "
-                "para os metadados do payload bruto."
-            ) from exc
 
-        return RawPayloadRecord.model_validate(
-            {
-                "payload_sha256": row[0],
-                "storage_uri": row[1],
-                "media_type": row[2],
-                "byte_size": row[3],
-                "compression": row[4],
-                "created_at": created_at,
-            }
-        )
+            return RawPayloadRecord.model_validate(
+                {
+                    "payload_sha256": row[0],
+                    "storage_uri": row[1],
+                    "media_type": row[2],
+                    "byte_size": row[3],
+                    "compression": row[4],
+                    "created_at": created_at,
+                }
+            )
+
+        except (TypeError, ValueError) as exc:
+            raise PersistenceTransactionError(
+                "O DuckDB retornou metadados inválidos "
+                "para o payload bruto."
+            ) from exc
