@@ -1,5 +1,6 @@
 """Providers e contratos de dados de mercado do domínio B3."""
 
+import hashlib
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -23,6 +24,7 @@ class B3OHLCVProviderResult:
     """Resultado imutável de uma coleta OHLCV com proveniência."""
 
     bars: tuple[B3OHLCVBar, ...]
+    payload_bytes: bytes
     evidence: EvidenceRecord
     provenance: ProvenanceRecord
     received_at: datetime
@@ -40,6 +42,19 @@ class B3OHLCVProviderResult:
 
         if any(not isinstance(bar, B3OHLCVBar) for bar in self.bars):
             raise TypeError("Todas as barras devem ser B3OHLCVBar.")
+
+        if not isinstance(self.payload_bytes, bytes):
+            raise TypeError("payload_bytes deve ser bytes.")
+
+        if not self.payload_bytes:
+            raise ValueError("payload_bytes não pode ser vazio.")
+
+        actual_hash = hashlib.sha256(self.payload_bytes).hexdigest()
+
+        if actual_hash != self.payload_sha256:
+            raise ValueError(
+                "O SHA-256 informado não corresponde aos bytes do payload."
+            )
 
         if self.received_at.tzinfo is None or self.received_at.utcoffset() is None:
             raise ValueError("received_at deve possuir fuso horário.")
@@ -72,7 +87,8 @@ class B3OHLCVProviderResult:
             )
 
         if self.provenance.request_uri is None:
-            raise ValueError("A proveniência deve registrar a URI da requisição.")
+            raise ValueError(
+                "A proveniência deve registrar a URI da requisição.")
 
         if str(self.provenance.request_uri) != self.request_uri:
             raise ValueError(
@@ -118,7 +134,7 @@ class B3OHLCVResultProvider(B3OHLCVProvider, Protocol):
         self,
         symbol: str,
     ) -> B3OHLCVProviderResult:
-        """Retorna barras, evidência e proveniência da mesma coleta."""
+        """Retorna barras, payload, evidência e proveniência."""
         ...
 
 

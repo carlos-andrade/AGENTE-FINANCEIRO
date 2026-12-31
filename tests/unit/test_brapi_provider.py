@@ -1,8 +1,8 @@
-
 """Testes unitários do provider histórico brapi."""
 
 import hashlib
 import json
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -117,12 +117,45 @@ def test_provider_returns_daily_bars_and_provenance() -> None:
         assert result.evidence.evidence_type == EvidenceType.API_RESPONSE
         assert result.provenance.ingestion_method == IngestionMethod.API
 
-        assert result.payload_sha256 == hashlib.sha256(
-            payload_bytes
-        ).hexdigest()
+        assert result.payload_bytes == payload_bytes
 
-        assert result.provenance.payload_sha256 == result.payload_sha256
+        expected_hash = hashlib.sha256(payload_bytes).hexdigest()
+
+        assert result.payload_sha256 == expected_hash
+        assert result.provenance.payload_sha256 == expected_hash
+        assert result.evidence.content_sha256 == expected_hash
+
         assert str(result.provenance.request_uri) == result.request_uri
+
+    finally:
+        provider.close()
+
+
+def test_provider_result_rejects_payload_hash_mismatch() -> None:
+    payload = historical_payload()
+    payload_bytes = json.dumps(payload).encode("utf-8")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            content=payload_bytes,
+            headers={"content-type": "application/json"},
+            request=request,
+        )
+
+    provider = build_provider(handler)
+
+    try:
+        result = provider.get_result("PETR4")
+
+        with pytest.raises(
+            ValueError,
+            match="SHA-256 informado não corresponde",
+        ):
+            replace(
+                result,
+                payload_bytes=b'{"tampered":true}',
+            )
 
     finally:
         provider.close()

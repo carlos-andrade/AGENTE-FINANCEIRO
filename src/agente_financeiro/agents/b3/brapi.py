@@ -1,3 +1,4 @@
+
 """Provider de histórico OHLCV da API brapi."""
 
 from __future__ import annotations
@@ -61,6 +62,7 @@ class BrapiOHLCVProviderError(RuntimeError):
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
+
 
 class BrapiOHLCVProvider:
     """Consulta histórico diário de ações pela API brapi.
@@ -185,7 +187,7 @@ class BrapiOHLCVProvider:
         self,
         symbol: str,
     ) -> B3OHLCVProviderResult:
-        """Consulta o histórico e preserva evidência e proveniência."""
+        """Consulta o histórico e preserva payload, evidência e proveniência."""
 
         if self._closed:
             raise BrapiOHLCVProviderError(
@@ -235,11 +237,13 @@ class BrapiOHLCVProvider:
                     status_code=status_code,
                 )
 
+            # Preserva exatamente os bytes recebidos da resposta HTTP.
+            # Não reserializar o JSON: isso alteraria o conteúdo original.
             payload_bytes = raw_response.read()
 
-            if not payload_bytes:
+            if not isinstance(payload_bytes, bytes) or not payload_bytes:
                 raise BrapiOHLCVProviderError(
-                    "A API brapi retornou uma resposta vazia.",
+                    "A API brapi retornou uma resposta vazia ou inválida.",
                     status_code=status_code,
                 )
 
@@ -306,6 +310,7 @@ class BrapiOHLCVProvider:
 
             return B3OHLCVProviderResult(
                 bars=bars,
+                payload_bytes=payload_bytes,
                 evidence=evidence,
                 provenance=provenance,
                 received_at=received_at,
