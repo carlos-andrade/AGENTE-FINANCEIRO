@@ -26,6 +26,7 @@ from agente_financeiro.presentation import (
     print_b3_result_table,
     print_key_value_table,
     print_provenance_table,
+    print_table,
     print_task_table,
     print_warnings_table,
 )
@@ -181,23 +182,17 @@ def run_doctor() -> int:
             "Falha ao verificar a composição do runtime."
         )
 
-    rows = [
-        (
-            "OK" if successful else "FALHA",
-            description,
-            detail,
-        )
-        for description, successful, detail in checks
-    ]
-
-    print_key_value_table(
-        "VERIFICAÇÕES DO AMBIENTE",
-        {
-            description: (
-                f"{'OK' if successful else 'FALHA'} — {detail}"
+    print_table(
+        title="VERIFICAÇÕES DO AMBIENTE",
+        headers=("STATUS", "VERIFICAÇÃO", "DETALHE"),
+        rows=[
+            (
+                "OK" if successful else "FALHA",
+                description,
+                detail,
             )
             for description, successful, detail in checks
-        },
+        ],
     )
 
     try:
@@ -254,8 +249,6 @@ def run_agents() -> int:
                 ", ".join(task_types),
             )
         )
-
-    from agente_financeiro.presentation import print_table
 
     print_table(
         title="AGENTES OPERACIONAIS",
