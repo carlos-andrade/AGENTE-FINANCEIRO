@@ -3,10 +3,15 @@ from __future__ import annotations
 
 import tkinter as tk
 from tkinter import ttk
-from datetime import datetime
 
 
 class AgenteFinanceiroPreview:
+    """Interface gráfica demonstrativa do AGENTE FINANCEIRO.
+
+    Os dados exibidos nesta versão são exclusivamente ilustrativos.
+    Nenhuma conexão real com provedores, bancos ou agentes é realizada.
+    """
+
     BG = "#0B1220"
     SIDEBAR = "#111B2E"
     PANEL = "#172338"
@@ -19,6 +24,14 @@ class AgenteFinanceiroPreview:
     ORANGE = "#F59E0B"
     RED = "#EF4444"
 
+    PAGE_TITLES = (
+        "Dashboard",
+        "Mercado B3",
+        "Agentes",
+        "Monitoramento",
+        "Logs do sistema",
+    )
+
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("AGENTE FINANCEIRO | Intelligence Platform")
@@ -28,13 +41,15 @@ class AgenteFinanceiroPreview:
 
         self.current_page = "Dashboard"
         self.nav_buttons: dict[str, tk.Button] = {}
+        self.market_table: ttk.Treeview | None = None
+        self.market_status: tk.Label | None = None
 
         self._configure_styles()
         self._build_layout()
         self.show_page("Dashboard")
 
     def _configure_styles(self) -> None:
-        style = ttk.Style()
+        style = ttk.Style(self.root)
         style.theme_use("clam")
 
         style.configure(
@@ -46,6 +61,7 @@ class AgenteFinanceiroPreview:
             rowheight=34,
             font=("Segoe UI", 9),
         )
+
         style.configure(
             "Treeview.Heading",
             background=self.PANEL_ALT,
@@ -53,6 +69,7 @@ class AgenteFinanceiroPreview:
             borderwidth=0,
             font=("Segoe UI", 9, "bold"),
         )
+
         style.map(
             "Treeview",
             background=[("selected", "#244B7A")],
@@ -61,23 +78,43 @@ class AgenteFinanceiroPreview:
 
     def _build_layout(self) -> None:
         self.sidebar = tk.Frame(
-            self.root, bg=self.SIDEBAR, width=245
+            self.root,
+            bg=self.SIDEBAR,
+            width=245,
         )
         self.sidebar.pack(side="left", fill="y")
         self.sidebar.pack_propagate(False)
 
-        self.main = tk.Frame(self.root, bg=self.BG)
+        self.main = tk.Frame(
+            self.root,
+            bg=self.BG,
+        )
         self.main.pack(side="right", fill="both", expand=True)
 
         self._build_sidebar()
         self._build_header()
 
-        self.content = tk.Frame(self.main, bg=self.BG)
-        self.content.pack(fill="both", expand=True, padx=28, pady=22)
+        self.content = tk.Frame(
+            self.main,
+            bg=self.BG,
+        )
+        self.content.pack(
+            fill="both",
+            expand=True,
+            padx=28,
+            pady=22,
+        )
 
     def _build_sidebar(self) -> None:
-        logo = tk.Frame(self.sidebar, bg=self.SIDEBAR)
-        logo.pack(fill="x", padx=22, pady=(27, 35))
+        logo = tk.Frame(
+            self.sidebar,
+            bg=self.SIDEBAR,
+        )
+        logo.pack(
+            fill="x",
+            padx=22,
+            pady=(27, 35),
+        )
 
         tk.Label(
             logo,
@@ -89,7 +126,10 @@ class AgenteFinanceiroPreview:
             height=1,
         ).pack(side="left")
 
-        brand = tk.Frame(logo, bg=self.SIDEBAR)
+        brand = tk.Frame(
+            logo,
+            bg=self.SIDEBAR,
+        )
         brand.pack(side="left", padx=11)
 
         tk.Label(
@@ -114,7 +154,11 @@ class AgenteFinanceiroPreview:
             bg=self.SIDEBAR,
             fg="#60738F",
             font=("Segoe UI", 8, "bold"),
-        ).pack(anchor="w", padx=23, pady=(0, 12))
+        ).pack(
+            anchor="w",
+            padx=23,
+            pady=(0, 12),
+        )
 
         items = [
             ("Dashboard", "01"),
@@ -141,15 +185,28 @@ class AgenteFinanceiroPreview:
                 cursor="hand2",
                 command=lambda page=name: self.show_page(page),
             )
-            button.pack(fill="x", padx=12, pady=2)
+            button.pack(
+                fill="x",
+                padx=12,
+                pady=2,
+            )
             self.nav_buttons[name] = button
 
-        spacer = tk.Frame(self.sidebar, bg=self.SIDEBAR)
+        spacer = tk.Frame(
+            self.sidebar,
+            bg=self.SIDEBAR,
+        )
         spacer.pack(fill="both", expand=True)
 
         tk.Frame(
-            self.sidebar, bg=self.BORDER, height=1
-        ).pack(fill="x", padx=18, pady=12)
+            self.sidebar,
+            bg=self.BORDER,
+            height=1,
+        ).pack(
+            fill="x",
+            padx=18,
+            pady=12,
+        )
 
         tk.Label(
             self.sidebar,
@@ -157,7 +214,11 @@ class AgenteFinanceiroPreview:
             bg=self.SIDEBAR,
             fg=self.ORANGE,
             font=("Segoe UI", 8, "bold"),
-        ).pack(anchor="w", padx=22, pady=(4, 5))
+        ).pack(
+            anchor="w",
+            padx=22,
+            pady=(4, 5),
+        )
 
         tk.Label(
             self.sidebar,
@@ -165,15 +226,33 @@ class AgenteFinanceiroPreview:
             bg=self.SIDEBAR,
             fg=self.MUTED,
             font=("Segoe UI", 8),
-        ).pack(anchor="w", padx=22, pady=(0, 20))
+        ).pack(
+            anchor="w",
+            padx=22,
+            pady=(0, 20),
+        )
 
     def _build_header(self) -> None:
-        header = tk.Frame(self.main, bg=self.BG, height=76)
-        header.pack(fill="x", padx=28, pady=(18, 0))
+        header = tk.Frame(
+            self.main,
+            bg=self.BG,
+            height=76,
+        )
+        header.pack(
+            fill="x",
+            padx=28,
+            pady=(18, 0),
+        )
         header.pack_propagate(False)
 
-        left = tk.Frame(header, bg=self.BG)
-        left.pack(side="left", fill="y")
+        left = tk.Frame(
+            header,
+            bg=self.BG,
+        )
+        left.pack(
+            side="left",
+            fill="y",
+        )
 
         tk.Label(
             left,
@@ -181,7 +260,10 @@ class AgenteFinanceiroPreview:
             bg=self.BG,
             fg=self.MUTED,
             font=("Segoe UI", 8, "bold"),
-        ).pack(anchor="w", pady=(8, 2))
+        ).pack(
+            anchor="w",
+            pady=(8, 2),
+        )
 
         self.page_title = tk.Label(
             left,
@@ -192,8 +274,14 @@ class AgenteFinanceiroPreview:
         )
         self.page_title.pack(anchor="w")
 
-        right = tk.Frame(header, bg=self.BG)
-        right.pack(side="right", fill="y")
+        right = tk.Frame(
+            header,
+            bg=self.BG,
+        )
+        right.pack(
+            side="right",
+            fill="y",
+        )
 
         tk.Label(
             right,
@@ -201,7 +289,10 @@ class AgenteFinanceiroPreview:
             bg=self.BG,
             fg=self.GREEN,
             font=("Segoe UI", 9, "bold"),
-        ).pack(side="left", padx=14)
+        ).pack(
+            side="left",
+            padx=14,
+        )
 
         tk.Label(
             right,
@@ -218,6 +309,9 @@ class AgenteFinanceiroPreview:
             widget.destroy()
 
     def show_page(self, page: str) -> None:
+        if page not in self.PAGE_TITLES:
+            raise ValueError(f"Página não reconhecida: {page}")
+
         self.current_page = page
         self.page_title.config(text=page)
 
@@ -248,7 +342,10 @@ class AgenteFinanceiroPreview:
         pages[page]()
 
     def _section_title(
-        self, parent: tk.Widget, title: str, subtitle: str
+        self,
+        parent: tk.Widget,
+        title: str,
+        subtitle: str,
     ) -> None:
         tk.Label(
             parent,
@@ -264,7 +361,10 @@ class AgenteFinanceiroPreview:
             bg=self.BG,
             fg=self.MUTED,
             font=("Segoe UI", 9),
-        ).pack(anchor="w", pady=(4, 15))
+        ).pack(
+            anchor="w",
+            pady=(4, 15),
+        )
 
     def _card(
         self,
@@ -272,7 +372,7 @@ class AgenteFinanceiroPreview:
         title: str,
         value: str,
         subtitle: str,
-        color: str = ACCENT,
+        color: str | None = None,
     ) -> None:
         card = tk.Frame(
             parent,
@@ -282,7 +382,12 @@ class AgenteFinanceiroPreview:
             padx=18,
             pady=15,
         )
-        card.pack(side="left", fill="both", expand=True, padx=5)
+        card.pack(
+            side="left",
+            fill="both",
+            expand=True,
+            padx=5,
+        )
 
         tk.Label(
             card,
@@ -296,9 +401,12 @@ class AgenteFinanceiroPreview:
             card,
             text=value,
             bg=self.PANEL,
-            fg=color,
+            fg=color or self.ACCENT,
             font=("Segoe UI", 23, "bold"),
-        ).pack(anchor="w", pady=(10, 4))
+        ).pack(
+            anchor="w",
+            pady=(10, 4),
+        )
 
         tk.Label(
             card,
@@ -315,16 +423,50 @@ class AgenteFinanceiroPreview:
             "Painel demonstrativo de inteligência e monitoramento financeiro.",
         )
 
-        cards = tk.Frame(self.content, bg=self.BG)
-        cards.pack(fill="x", pady=(0, 20))
+        cards = tk.Frame(
+            self.content,
+            bg=self.BG,
+        )
+        cards.pack(
+            fill="x",
+            pady=(0, 20),
+        )
 
-        self._card(cards, "Agentes registrados", "08", "Estrutura ilustrativa")
-        self._card(cards, "Agentes ativos", "03", "Estado demonstrativo", self.GREEN)
-        self._card(cards, "Mercados", "04", "Domínios planejados")
-        self._card(cards, "Alertas", "02", "Exemplos fictícios", self.ORANGE)
+        self._card(
+            cards,
+            "Agentes registrados",
+            "08",
+            "Estrutura ilustrativa",
+        )
+        self._card(
+            cards,
+            "Agentes ativos",
+            "03",
+            "Estado demonstrativo",
+            self.GREEN,
+        )
+        self._card(
+            cards,
+            "Mercados",
+            "04",
+            "Domínios planejados",
+        )
+        self._card(
+            cards,
+            "Alertas",
+            "02",
+            "Exemplos fictícios",
+            self.ORANGE,
+        )
 
-        section = tk.Frame(self.content, bg=self.BG)
-        section.pack(fill="both", expand=True)
+        section = tk.Frame(
+            self.content,
+            bg=self.BG,
+        )
+        section.pack(
+            fill="both",
+            expand=True,
+        )
 
         left = tk.Frame(
             section,
@@ -332,7 +474,12 @@ class AgenteFinanceiroPreview:
             highlightbackground=self.BORDER,
             highlightthickness=1,
         )
-        left.pack(side="left", fill="both", expand=True, padx=(0, 8))
+        left.pack(
+            side="left",
+            fill="both",
+            expand=True,
+            padx=(0, 8),
+        )
 
         right = tk.Frame(
             section,
@@ -341,7 +488,11 @@ class AgenteFinanceiroPreview:
             highlightthickness=1,
             width=310,
         )
-        right.pack(side="right", fill="y", padx=(8, 0))
+        right.pack(
+            side="right",
+            fill="y",
+            padx=(8, 0),
+        )
         right.pack_propagate(False)
 
         tk.Label(
@@ -350,7 +501,10 @@ class AgenteFinanceiroPreview:
             bg=self.PANEL,
             fg=self.TEXT,
             font=("Segoe UI", 10, "bold"),
-        ).pack(anchor="w", pady=15)
+        ).pack(
+            anchor="w",
+            pady=15,
+        )
 
         events = [
             ("09:42", "Consulta B3 demonstrativa", "INFO", self.GREEN),
@@ -361,8 +515,15 @@ class AgenteFinanceiroPreview:
         ]
 
         for hour, description, status, color in events:
-            row = tk.Frame(left, bg=self.PANEL)
-            row.pack(fill="x", padx=15, pady=9)
+            row = tk.Frame(
+                left,
+                bg=self.PANEL,
+            )
+            row.pack(
+                fill="x",
+                padx=15,
+                pady=9,
+            )
 
             tk.Label(
                 row,
@@ -388,7 +549,10 @@ class AgenteFinanceiroPreview:
                 bg=self.PANEL,
                 fg=color,
                 font=("Segoe UI", 8, "bold"),
-            ).pack(side="right", padx=10)
+            ).pack(
+                side="right",
+                padx=10,
+            )
 
         tk.Label(
             right,
@@ -396,12 +560,35 @@ class AgenteFinanceiroPreview:
             bg=self.PANEL,
             fg=self.TEXT,
             font=("Segoe UI", 10, "bold"),
-        ).pack(anchor="w", pady=15)
+        ).pack(
+            anchor="w",
+            pady=15,
+        )
 
-        self._status_line(right, "Interface gráfica", "Disponível", self.GREEN)
-        self._status_line(right, "Conexão B3", "Desconectada", self.MUTED)
-        self._status_line(right, "Banco de dados", "Não conectado", self.MUTED)
-        self._status_line(right, "Provedores externos", "Desativados", self.MUTED)
+        self._status_line(
+            right,
+            "Interface gráfica",
+            "Disponível",
+            self.GREEN,
+        )
+        self._status_line(
+            right,
+            "Conexão B3",
+            "Desconectada",
+            self.MUTED,
+        )
+        self._status_line(
+            right,
+            "Banco de dados",
+            "Não conectado",
+            self.MUTED,
+        )
+        self._status_line(
+            right,
+            "Provedores externos",
+            "Desativados",
+            self.MUTED,
+        )
 
         tk.Label(
             right,
@@ -411,7 +598,11 @@ class AgenteFinanceiroPreview:
             bg=self.PANEL,
             fg=self.ORANGE,
             font=("Segoe UI", 8),
-        ).pack(anchor="w", padx=15, pady=25)
+        ).pack(
+            anchor="w",
+            padx=15,
+            pady=25,
+        )
 
     def _status_line(
         self,
@@ -420,8 +611,15 @@ class AgenteFinanceiroPreview:
         value: str,
         color: str,
     ) -> None:
-        row = tk.Frame(parent, bg=self.PANEL)
-        row.pack(fill="x", padx=15, pady=9)
+        row = tk.Frame(
+            parent,
+            bg=self.PANEL,
+        )
+        row.pack(
+            fill="x",
+            padx=15,
+            pady=9,
+        )
 
         tk.Label(
             row,
@@ -437,7 +635,10 @@ class AgenteFinanceiroPreview:
             bg=self.PANEL,
             fg=color,
             font=("Segoe UI", 9, "bold"),
-        ).pack(anchor="w", pady=(3, 0))
+        ).pack(
+            anchor="w",
+            pady=(3, 0),
+        )
 
     def _market_page(self) -> None:
         self._section_title(
@@ -446,8 +647,16 @@ class AgenteFinanceiroPreview:
             "Consulta histórica demonstrativa de ativos brasileiros.",
         )
 
-        controls = tk.Frame(self.content, bg=self.PANEL, padx=15, pady=15)
-        controls.pack(fill="x", pady=(0, 18))
+        controls = tk.Frame(
+            self.content,
+            bg=self.PANEL,
+            padx=15,
+            pady=15,
+        )
+        controls.pack(
+            fill="x",
+            pady=(0, 18),
+        )
 
         tk.Label(
             controls,
@@ -458,6 +667,7 @@ class AgenteFinanceiroPreview:
         ).pack(side="left")
 
         symbol = tk.StringVar(value="PETR4")
+
         entry = tk.Entry(
             controls,
             textvariable=symbol,
@@ -468,7 +678,11 @@ class AgenteFinanceiroPreview:
             font=("Segoe UI", 10),
             width=12,
         )
-        entry.pack(side="left", padx=10, ipady=7)
+        entry.pack(
+            side="left",
+            padx=10,
+            ipady=7,
+        )
 
         tk.Label(
             controls,
@@ -476,7 +690,10 @@ class AgenteFinanceiroPreview:
             bg=self.PANEL,
             fg=self.MUTED,
             font=("Segoe UI", 8, "bold"),
-        ).pack(side="left", padx=(20, 5))
+        ).pack(
+            side="left",
+            padx=(20, 5),
+        )
 
         period = ttk.Combobox(
             controls,
@@ -485,7 +702,10 @@ class AgenteFinanceiroPreview:
             width=12,
         )
         period.set("1 ano")
-        period.pack(side="left", padx=8)
+        period.pack(
+            side="left",
+            padx=8,
+        )
 
         tk.Button(
             controls,
@@ -497,7 +717,10 @@ class AgenteFinanceiroPreview:
             pady=8,
             cursor="hand2",
             command=lambda: self._demo_query(symbol.get()),
-        ).pack(side="left", padx=15)
+        ).pack(
+            side="left",
+            padx=15,
+        )
 
         self.market_status = tk.Label(
             self.content,
@@ -506,10 +729,18 @@ class AgenteFinanceiroPreview:
             fg=self.ORANGE,
             font=("Segoe UI", 9),
         )
-        self.market_status.pack(anchor="w", pady=(0, 10))
+        self.market_status.pack(
+            anchor="w",
+            pady=(0, 10),
+        )
 
         columns = (
-            "date", "open", "high", "low", "close", "volume"
+            "date",
+            "open",
+            "high",
+            "low",
+            "close",
+            "volume",
         )
 
         table = ttk.Treeview(
@@ -538,18 +769,34 @@ class AgenteFinanceiroPreview:
         }
 
         for column in columns:
-            table.heading(column, text=headings[column])
-            table.column(column, width=widths[column], anchor="center")
+            table.heading(
+                column,
+                text=headings[column],
+            )
+            table.column(
+                column,
+                width=widths[column],
+                anchor="center",
+            )
 
-        table.pack(fill="x", expand=False)
+        table.pack(
+            fill="x",
+            expand=False,
+        )
 
         self.market_table = table
         self._demo_query("PETR4")
 
         info = tk.Frame(
-            self.content, bg=self.PANEL, padx=15, pady=15
+            self.content,
+            bg=self.PANEL,
+            padx=15,
+            pady=15,
         )
-        info.pack(fill="x", pady=20)
+        info.pack(
+            fill="x",
+            pady=20,
+        )
 
         tk.Label(
             info,
@@ -571,17 +818,27 @@ class AgenteFinanceiroPreview:
             font=("Segoe UI", 9),
             wraplength=950,
             justify="left",
-        ).pack(anchor="w", pady=10)
+        ).pack(
+            anchor="w",
+            pady=10,
+        )
 
     def _demo_query(self, symbol: str) -> None:
-        if not symbol.strip():
+        if self.market_table is None or self.market_status is None:
+            return
+
+        normalized_symbol = symbol.strip().upper()
+
+        if not normalized_symbol:
             self.market_status.config(
                 text="Informe um ticker para a demonstração.",
                 fg=self.RED,
             )
             return
 
-        self.market_table.delete(*self.market_table.get_children())
+        self.market_table.delete(
+            *self.market_table.get_children()
+        )
 
         rows = [
             ("29/12/2026", "38,10", "38,80", "37,90", "38,50", "12.500.000"),
@@ -592,10 +849,14 @@ class AgenteFinanceiroPreview:
         ]
 
         for row in rows:
-            self.market_table.insert("", "end", values=row)
+            self.market_table.insert(
+                "",
+                "end",
+                values=row,
+            )
 
         self.market_status.config(
-            text=f"{symbol.upper()} | Registros fictícios carregados.",
+            text=f"{normalized_symbol} | Registros fictícios carregados.",
             fg=self.ORANGE,
         )
 
@@ -626,7 +887,10 @@ class AgenteFinanceiroPreview:
                 padx=15,
                 pady=12,
             )
-            card.pack(fill="x", pady=5)
+            card.pack(
+                fill="x",
+                pady=5,
+            )
 
             tk.Label(
                 card,
@@ -642,7 +906,10 @@ class AgenteFinanceiroPreview:
                 bg=self.PANEL,
                 fg=self.MUTED,
                 font=("Segoe UI", 9),
-            ).pack(side="left", padx=25)
+            ).pack(
+                side="left",
+                padx=25,
+            )
 
             tk.Label(
                 card,
@@ -669,7 +936,12 @@ class AgenteFinanceiroPreview:
         ]
 
         for name, status, color in components:
-            self._status_line(self.content, name, status, color)
+            self._status_line(
+                self.content,
+                name,
+                status,
+                color,
+            )
 
     def _logs_page(self) -> None:
         self._section_title(
@@ -684,7 +956,10 @@ class AgenteFinanceiroPreview:
             highlightbackground=self.BORDER,
             highlightthickness=1,
         )
-        panel.pack(fill="both", expand=True)
+        panel.pack(
+            fill="both",
+            expand=True,
+        )
 
         log = tk.Text(
             panel,
@@ -697,7 +972,10 @@ class AgenteFinanceiroPreview:
             pady=15,
             wrap="word",
         )
-        log.pack(fill="both", expand=True)
+        log.pack(
+            fill="both",
+            expand=True,
+        )
 
         messages = [
             "[INFO] Interface AGENTE FINANCEIRO iniciada.",
@@ -708,7 +986,10 @@ class AgenteFinanceiroPreview:
             "[INFO] Navegação gráfica disponível.",
         ]
 
-        log.insert("end", "\n".join(messages))
+        log.insert(
+            "end",
+            "\n".join(messages),
+        )
         log.configure(state="disabled")
 
 
