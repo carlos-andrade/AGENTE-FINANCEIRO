@@ -730,7 +730,16 @@ class AgenteFinanceiroPreview:
 
         period = ttk.Combobox(
             controls,
-            values=("1 mês", "3 meses", "6 meses", "1 ano"),
+            values=(
+                "1 semana",
+                "1 mês",
+                "3 meses",
+                "6 meses",
+                "1 ano",
+                "2 anos",
+                "5 anos",
+                "10 anos",
+            ),
             state="readonly",
             width=12,
         )
@@ -752,10 +761,14 @@ class AgenteFinanceiroPreview:
             command=lambda: self._start_market_query(
                 self.market_symbol_var.get(),
                 {
+                    "1 semana": "5d",
                     "1 mês": "1mo",
                     "3 meses": "3mo",
                     "6 meses": "6mo",
                     "1 ano": "1y",
+                    "2 anos": "2y",
+                    "5 anos": "5y",
+                    "10 anos": "10y",
                 }.get(period.get(), "1y"),
             ),
         )

@@ -5,6 +5,7 @@ import json
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
+from typing import Callable
 
 import brapi
 import httpx
@@ -20,7 +21,10 @@ from agente_financeiro.core.evidence import (
 )
 
 
-def historical_payload() -> dict:
+def historical_payload(
+    *,
+    used_range: str = "1y",
+) -> dict:
     return {
         "requestedAt": "2026-12-28T12:00:00.000Z",
         "results": [
@@ -30,7 +34,7 @@ def historical_payload() -> dict:
                 "changed": False,
                 "data": {
                     "usedInterval": "1d",
-                    "usedRange": "1y",
+                    "usedRange": used_range,
                     "historicalDataPrice": [
                         {
                             "date": 1798416000,
@@ -54,12 +58,12 @@ def historical_payload() -> dict:
 
 
 def build_provider(
-    handler,
+    handler: Callable[[httpx.Request], httpx.Response],
     *,
     include_raw: bool = False,
-):
+    history_range: str = "1y",
+) -> BrapiOHLCVProvider:
     transport = httpx.MockTransport(handler)
-
     http_client = httpx.Client(transport=transport)
 
     sdk_client = brapi.Brapi(
@@ -69,12 +73,11 @@ def build_provider(
         http_client=http_client,
     )
 
-    provider = BrapiOHLCVProvider(
+    return BrapiOHLCVProvider(
         client=sdk_client,
         include_raw=include_raw,
+        range=history_range,
     )
-
-    return provider
 
 
 def test_provider_returns_daily_bars_and_provenance() -> None:
@@ -86,6 +89,7 @@ def test_provider_returns_daily_bars_and_provenance() -> None:
         assert request.headers["Authorization"] == "Bearer TEST_TOKEN"
         assert request.url.params["symbols"] == "PETR4"
         assert request.url.params["interval"] == "1d"
+        assert request.url.params["range"] == "1y"
 
         return httpx.Response(
             200,
@@ -263,4 +267,69 @@ def test_provider_rejects_invalid_date_window() -> None:
             start_date=date(2026, 12, 28),
             end_date=date(2026, 12, 1),
             api_key="TEST_ONLY",
+        )
+
+
+@pytest.mark.parametrize(
+    ("history_range", "expected_range"),
+    [
+        ("5d", "5d"),
+        ("1mo", "1mo"),
+        ("3mo", "3mo"),
+        ("6mo", "6mo"),
+        ("1y", "1y"),
+        ("2y", "2y"),
+        ("5y", "5y"),
+        ("10y", "10y"),
+    ],
+)
+def test_provider_accepts_and_sends_supported_historical_ranges(
+    history_range: str,
+    expected_range: str,
+) -> None:
+    payload = historical_payload(used_range=expected_range)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["range"] == expected_range
+        return httpx.Response(
+            200,
+            json=payload,
+            request=request,
+        )
+
+    provider = build_provider(
+        handler,
+        history_range=history_range,
+    )
+
+    try:
+        result = provider.get_result("PETR4")
+        assert result.used_range == expected_range
+    finally:
+        provider.close()
+
+
+@pytest.mark.parametrize(
+    "history_range",
+    [
+        "1d",
+        "2d",
+        "7d",
+        "ytd",
+        "max",
+        "15y",
+        "20y",
+        "",
+    ],
+)
+def test_provider_rejects_ranges_outside_supported_window(
+    history_range: str,
+) -> None:
+    with pytest.raises(
+        ValueError,
+        match="Janela histórica não suportada",
+    ):
+        BrapiOHLCVProvider(
+            api_key="TEST_ONLY",
+            range=history_range,
         )
