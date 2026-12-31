@@ -16,7 +16,6 @@ from agente_financeiro.runtime import (
     build_runtime,
 )
 
-
 ProviderFactory = Callable[[str], B3OHLCVProvider]
 
 
