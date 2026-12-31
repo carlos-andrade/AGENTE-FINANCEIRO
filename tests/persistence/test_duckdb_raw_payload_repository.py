@@ -1,3 +1,4 @@
+
 """Testes do repositório DuckDB de payloads brutos."""
 
 from datetime import UTC, datetime
@@ -246,3 +247,45 @@ def test_repository_does_not_open_an_independent_connection(
     assert connection is not None
 
     assert repository._connection is connection
+
+
+def test_list_all_returns_payloads_in_sha256_order(
+    repository_context,
+) -> None:
+    """Lista payloads em ordem determinística de SHA-256."""
+
+    manager, repository = repository_context
+
+    payload_b = make_payload(
+        payload_sha256="b" * 64,
+        storage_uri="file:///raw/bb/bb/payload.payload",
+    )
+
+    payload_a = make_payload(
+        payload_sha256="a" * 64,
+        storage_uri="file:///raw/aa/aa/payload.payload",
+    )
+
+    def operation() -> None:
+        repository.add(payload_b)
+        repository.add(payload_a)
+
+    persist(manager, operation)
+
+    result = repository.list_all()
+
+    assert isinstance(result, tuple)
+    assert result == (payload_a, payload_b)
+
+
+def test_list_all_returns_empty_sequence_when_no_payload_exists(
+    repository_context,
+) -> None:
+    """Retorna sequência vazia quando não existem payloads."""
+
+    _, repository = repository_context
+
+    result = repository.list_all()
+
+    assert result == ()
+    assert isinstance(result, tuple)
