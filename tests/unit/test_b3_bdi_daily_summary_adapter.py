@@ -160,11 +160,11 @@ def test_maps_derivative_fields_and_preserves_lineage() -> None:
     assert all(
         item.source.payload_sha256 == PAYLOAD_HASH for item in observations
     )
-    expected_evidence_id = provider.response.provenance.evidence_ids[0]
+    expected_evidence_id = str(provider.response.provenance.evidence_ids[0])
     assert all(
         item.source.evidence_id == expected_evidence_id for item in observations
     )
-    expected_provenance_id = provider.response.provenance.provenance_id
+    expected_provenance_id = str(provider.response.provenance.provenance_id)
     assert all(
         item.source.provenance_id == expected_provenance_id
         for item in observations
@@ -239,4 +239,5 @@ def test_adapter_does_not_map_trade_quantity_to_trade_count() -> None:
     response = response.model_copy(update={"trade": trade})
     adapter = BdiDailySummaryAdapter(FakeProvider(response))
     observations = adapter.get_observations(make_instrument(), TRADING_DATE)
-    assert all(item.metric_name.value != "trade_count" for item in observations)
+    assert all(item.metric_name.value !=
+               "trade_count" for item in observations)
