@@ -1,4 +1,3 @@
-
 """Provider de histórico OHLCV da API brapi."""
 
 from __future__ import annotations
@@ -33,10 +32,7 @@ BRAPI_DOCUMENTATION_URL = "https://brapi.dev/docs/acoes/historico"
 BRAPI_INTERVALS = {"1d"}
 
 BRAPI_RANGES = {
-    "1d",
-    "2d",
     "5d",
-    "7d",
     "1mo",
     "3mo",
     "6mo",
@@ -44,8 +40,6 @@ BRAPI_RANGES = {
     "2y",
     "5y",
     "10y",
-    "ytd",
-    "max",
 }
 
 SAO_PAULO = ZoneInfo("America/Sao_Paulo")
