@@ -14,7 +14,6 @@ from agente_financeiro.agents.b3.market_summary.adapters.brapi import (
 )
 from agente_financeiro.agents.b3.market_summary.providers import B3DailyMetricName
 
-
 TRADING_DATE = date(2026, 12, 28)
 INSTRUMENT = B3InstrumentIdentity(
     symbol="PETR4",
