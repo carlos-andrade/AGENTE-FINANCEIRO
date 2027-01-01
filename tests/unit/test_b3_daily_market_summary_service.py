@@ -17,7 +17,6 @@ from agente_financeiro.agents.b3.market_summary.service import (
     B3DailySummaryStatus,
 )
 
-
 INSTRUMENT = B3InstrumentIdentity(
     symbol="PETR4",
     instrument_class=B3InstrumentClass.EQUITY,
