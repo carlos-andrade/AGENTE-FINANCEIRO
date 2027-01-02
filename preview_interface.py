@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import tkinter as tk
@@ -6,6 +5,8 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from tkinter import ttk
 
+from agente_financeiro.agents.b3.instruments.contracts import B3InstrumentClass
+from agente_financeiro.agents.b3.market_summary.service import B3DailySummaryStatus
 from agente_financeiro.application import (
     ApplicationController,
     ApplicationEventType,
@@ -55,6 +56,14 @@ class AgenteFinanceiroPreview:
         self.market_query_button: tk.Button | None = None
         self.market_symbol_var: tk.StringVar | None = None
         self.market_audit_label: tk.Label | None = None
+        self.daily_summary_button: tk.Button | None = None
+        self.daily_summary_status: tk.Label | None = None
+        self.daily_summary_table: ttk.Treeview | None = None
+        self.daily_symbol_var: tk.StringVar | None = None
+        self.daily_class_var: tk.StringVar | None = None
+        self.daily_date_var: tk.StringVar | None = None
+        self.daily_isin_var: tk.StringVar | None = None
+        self.daily_audit_label: tk.Label | None = None
 
         self.application_controller = ApplicationController()
         self._closing = False
@@ -331,6 +340,14 @@ class AgenteFinanceiroPreview:
         self.market_query_button = None
         self.market_symbol_var = None
         self.market_audit_label = None
+        self.daily_summary_button = None
+        self.daily_summary_status = None
+        self.daily_summary_table = None
+        self.daily_symbol_var = None
+        self.daily_class_var = None
+        self.daily_date_var = None
+        self.daily_isin_var = None
+        self.daily_audit_label = None
 
         for widget in self.content.winfo_children():
             widget.destroy()
@@ -880,6 +897,124 @@ class AgenteFinanceiroPreview:
             pady=10,
         )
 
+        daily = tk.Frame(
+            self.content,
+            bg=self.PANEL,
+            padx=15,
+            pady=15,
+        )
+        daily.pack(fill="both", expand=True, pady=(0, 10))
+
+        tk.Label(
+            daily,
+            text="RESUMO DIÁRIO MULTIFONTE B3",
+            bg=self.PANEL,
+            fg=self.TEXT,
+            font=("Segoe UI", 10, "bold"),
+        ).pack(anchor="w")
+
+        tk.Label(
+            daily,
+            text=(
+                "Consulta o arquivo oficial de negócios consolidados da B3 e, "
+                "para ações, pode reconciliar métricas disponíveis com a BRAPI. "
+                "O ISIN é obrigatório para identificar o instrumento sem inferência pelo ticker."
+            ),
+            bg=self.PANEL,
+            fg=self.MUTED,
+            font=("Segoe UI", 8),
+            wraplength=950,
+            justify="left",
+        ).pack(anchor="w", pady=(5, 12))
+
+        form = tk.Frame(daily, bg=self.PANEL)
+        form.pack(fill="x")
+
+        self.daily_symbol_var = tk.StringVar(value="PETR4")
+        self.daily_class_var = tk.StringVar(value="equity")
+        self.daily_date_var = tk.StringVar(value=date.today().isoformat())
+        self.daily_isin_var = tk.StringVar()
+
+        fields = (
+            ("TICKER", self.daily_symbol_var, 12),
+            ("DATA (AAAA-MM-DD)", self.daily_date_var, 14),
+            ("ISIN (12 CARACTERES)", self.daily_isin_var, 18),
+        )
+        for label, variable, width in fields:
+            group = tk.Frame(form, bg=self.PANEL)
+            group.pack(side="left", padx=(0, 12))
+            tk.Label(
+                group, text=label, bg=self.PANEL, fg=self.MUTED,
+                font=("Segoe UI", 7, "bold"),
+            ).pack(anchor="w")
+            tk.Entry(
+                group, textvariable=variable, width=width,
+                bg=self.PANEL_ALT, fg=self.TEXT, insertbackground=self.TEXT,
+                relief="flat", font=("Segoe UI", 9),
+            ).pack(ipady=6, pady=(4, 0))
+
+        class_group = tk.Frame(form, bg=self.PANEL)
+        class_group.pack(side="left", padx=(0, 12))
+        tk.Label(
+            class_group, text="CLASSE", bg=self.PANEL, fg=self.MUTED,
+            font=("Segoe UI", 7, "bold"),
+        ).pack(anchor="w")
+        class_combo = ttk.Combobox(
+            class_group,
+            textvariable=self.daily_class_var,
+            values=("equity", "etf", "real_estate_fund", "bdr"),
+            state="readonly",
+            width=18,
+        )
+        class_combo.pack(ipady=4, pady=(4, 0))
+
+        self.daily_summary_button = tk.Button(
+            form,
+            text="CONSULTAR RESUMO",
+            bg=self.ACCENT,
+            fg="white",
+            relief="flat",
+            padx=14,
+            pady=7,
+            cursor="hand2",
+            command=self._start_daily_summary_query,
+        )
+        self.daily_summary_button.pack(side="left", padx=(4, 0), pady=(14, 0))
+
+        self.daily_summary_status = tk.Label(
+            daily,
+            text="Nenhum resumo diário consultado nesta sessão.",
+            bg=self.PANEL,
+            fg=self.MUTED,
+            font=("Segoe UI", 8),
+        )
+        self.daily_summary_status.pack(anchor="w", pady=(12, 8))
+
+        summary_columns = ("metric", "value", "unit", "sources")
+        self.daily_summary_table = ttk.Treeview(
+            daily, columns=summary_columns, show="headings", height=7,
+        )
+        for column, heading, width in (
+            ("metric", "MÉTRICA", 190),
+            ("value", "VALOR", 180),
+            ("unit", "UNIDADE", 120),
+            ("sources", "FONTES", 390),
+        ):
+            self.daily_summary_table.heading(column, text=heading)
+            self.daily_summary_table.column(column, width=width, anchor="w")
+        self.daily_summary_table.pack(fill="x", pady=(0, 8))
+
+        self.daily_audit_label = tk.Label(
+            daily,
+            text="Reconciliação, proveniência e falhas serão exibidas após a consulta.",
+            bg=self.PANEL,
+            fg=self.MUTED,
+            font=("Segoe UI", 8),
+            wraplength=950,
+            justify="left",
+        )
+        self.daily_audit_label.pack(anchor="w", pady=(4, 0))
+
         self._render_current_market_state()
 
     def _start_market_query(
@@ -931,6 +1066,121 @@ class AgenteFinanceiroPreview:
         )
         self._set_market_controls_enabled(False)
 
+    def _start_daily_summary_query(self) -> None:
+        """Inicia a consulta diária multifonte sem bloquear o Tkinter."""
+        if any(value is None for value in (
+            self.daily_symbol_var, self.daily_class_var,
+            self.daily_date_var, self.daily_isin_var,
+        )):
+            return
+        symbol = self.daily_symbol_var.get().strip().upper()
+        isin = self.daily_isin_var.get().strip().upper()
+        try:
+            trading_date = date.fromisoformat(
+                self.daily_date_var.get().strip())
+            instrument_class = B3InstrumentClass(self.daily_class_var.get())
+        except (ValueError, TypeError):
+            self._set_daily_summary_status(
+                "Data ou classe inválida. Use AAAA-MM-DD e uma classe suportada.", self.RED
+            )
+            return
+        if not symbol:
+            self._set_daily_summary_status("Informe o ticker.", self.RED)
+            return
+        if len(isin) != 12:
+            self._set_daily_summary_status(
+                "O ISIN deve conter exatamente 12 caracteres.", self.RED)
+            return
+        accepted = self.application_controller.start_daily_summary(
+            symbol=symbol, instrument_class=instrument_class,
+            trading_date=trading_date, isin=isin,
+        )
+        if not accepted:
+            self._set_daily_summary_status(
+                "Já existe uma consulta em execução ou o controlador foi encerrado.",
+                self.ORANGE,
+            )
+            return
+        if self.daily_summary_table is not None:
+            self.daily_summary_table.delete(
+                *self.daily_summary_table.get_children())
+        self._set_daily_audit(
+            "Consulta em andamento. Proveniência ainda não disponível.", self.ORANGE
+        )
+        self._set_daily_summary_status(
+            f"Consultando {symbol} em {trading_date.isoformat()}...", self.ORANGE
+        )
+        self._set_market_controls_enabled(False)
+
+    def _set_daily_summary_status(self, message: str, color: str) -> None:
+        if self.daily_summary_status is not None and self.daily_summary_status.winfo_exists():
+            self.daily_summary_status.config(text=message, fg=color)
+
+    def _set_daily_audit(self, message: str, color: str) -> None:
+        if self.daily_audit_label is not None and self.daily_audit_label.winfo_exists():
+            self.daily_audit_label.config(text=message, fg=color)
+
+    def _display_daily_summary_result(self, result) -> None:
+        """Apresenta métricas reconciliadas sem preencher campos ausentes."""
+        color = (
+            self.GREEN if result.status is B3DailySummaryStatus.COMPLETE
+            else self.ORANGE if result.status is B3DailySummaryStatus.PARTIAL
+            else self.RED
+        )
+        if self.daily_summary_table is not None:
+            self.daily_summary_table.delete(
+                *self.daily_summary_table.get_children())
+        metrics = (
+            ("Abertura", "opening_price", "BRL"),
+            ("Máxima", "high_price", "BRL"),
+            ("Mínima", "low_price", "BRL"),
+            ("Fechamento", "closing_price", "BRL"),
+            ("Fechamento anterior", "previous_close", "BRL"),
+            ("Volume financeiro", "financial_volume", "BRL"),
+            ("Quantidade negociada", "traded_quantity", "unidades"),
+            ("Número de negócios", "trade_count", "negócios"),
+            ("Variação", "variation_pct", "%"),
+            ("Amplitude", "amplitude", "BRL"),
+            ("Amplitude percentual", "amplitude_pct", "%"),
+        )
+        summary = result.summary
+        if summary is not None and self.daily_summary_table is not None:
+            for label, attribute, unit in metrics:
+                value = getattr(summary, attribute)
+                if value is None:
+                    continue
+                formatted = str(value) if isinstance(
+                    value, int) else self._format_market_decimal(value)
+                source_names = [
+                    source.source_name for source in summary.metric_sources
+                    if source.metric_name == attribute
+                ]
+                self.daily_summary_table.insert(
+                    "", "end",
+                    values=(label, formatted, unit, ", ".join(
+                        sorted(set(source_names))) or "Não identificada"),
+                )
+        self._set_daily_summary_status(
+            f"{result.instrument.symbol} | {result.trading_date.isoformat()} | "
+            f"Estado: {result.status.value.upper()}",
+            color,
+        )
+        failures = ", ".join(
+            f"{failure.provider_name}: {failure.error_type}"
+            for failure in result.provider_failures
+        ) or "Nenhuma falha reportada pelos providers."
+        missing = ", ".join(result.missing_summary_metrics) or "Nenhuma"
+        coverage = ", ".join(result.missing_source_coverage) or "Nenhuma"
+        warnings = " | ".join(result.warnings) or "Nenhum aviso."
+        self._set_daily_audit(
+            f"Instrumento: {result.instrument.symbol} | ISIN: {result.instrument.isin} | "
+            f"Métricas consolidadas: {len(result.reconciliation.consolidated)} | "
+            f"Conflitos: {len(result.reconciliation.conflicts)}\n"
+            f"Métricas ausentes: {missing} | Cobertura de fonte ausente: {coverage}\n"
+            f"Falhas: {failures}\nAvisos: {warnings}",
+            color,
+        )
+
     def _poll_application_events(self) -> None:
         """Consome eventos na thread principal do Tkinter."""
 
@@ -968,6 +1218,26 @@ class AgenteFinanceiroPreview:
                             ),
                             fg=self.RED,
                         )
+
+                elif event.event_type is ApplicationEventType.DAILY_SUMMARY_STARTED:
+                    self._set_daily_summary_status(
+                        f"Consulta diária iniciada: {event.symbol}.", self.ORANGE
+                    )
+
+                elif event.event_type is ApplicationEventType.DAILY_SUMMARY_COMPLETED:
+                    self._set_market_controls_enabled(True)
+                    if event.daily_summary_result is not None:
+                        self._display_daily_summary_result(
+                            event.daily_summary_result)
+
+                elif event.event_type is ApplicationEventType.DAILY_SUMMARY_FAILED:
+                    self._set_market_controls_enabled(True)
+                    self._set_daily_summary_status(
+                        f"Falha na consulta diária: {event.error}", self.RED
+                    )
+                    self._set_daily_audit(
+                        "Consulta não concluída. Não há novo resultado auditável.", self.RED
+                    )
 
         finally:
             if not self._closing:
@@ -1211,11 +1481,10 @@ class AgenteFinanceiroPreview:
 
         if state.last_result is not None:
             self._display_market_result(state.last_result)
-        elif state.last_error is not None:
-            self._set_market_status(
-                state.last_error,
-                self.RED,
-            )
+        if state.last_daily_summary_result is not None:
+            self._display_daily_summary_result(state.last_daily_summary_result)
+        if state.last_error is not None:
+            self._set_market_status(state.last_error, self.RED)
 
     def _set_market_status(
         self,
@@ -1232,13 +1501,9 @@ class AgenteFinanceiroPreview:
             )
 
     def _set_market_controls_enabled(self, enabled: bool) -> None:
-        if (
-            self.market_query_button is not None
-            and self.market_query_button.winfo_exists()
-        ):
-            self.market_query_button.config(
-                state="normal" if enabled else "disabled"
-            )
+        for button in (self.market_query_button, self.daily_summary_button):
+            if button is not None and button.winfo_exists():
+                button.config(state="normal" if enabled else "disabled")
 
     def _on_close(self) -> None:
         """Encerra o controlador antes de destruir a janela."""
