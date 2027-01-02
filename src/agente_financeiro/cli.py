@@ -6,6 +6,7 @@ import logging
 import os
 import sys
 from collections.abc import Sequence
+from datetime import date
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
@@ -15,6 +16,12 @@ from agente_financeiro.agents.b3.brapi import (
     BrapiOHLCVProvider,
     BrapiOHLCVProviderError,
 )
+from agente_financeiro.agents.b3.instruments.contracts import B3InstrumentClass
+from agente_financeiro.agents.b3.market_summary.service import (
+    B3DailyMarketSummaryResult,
+    B3DailySummaryStatus,
+)
+from agente_financeiro.application.application_service import ApplicationService
 from agente_financeiro.core.contracts import (
     ContractWarning,
     TaskResult,
@@ -37,13 +44,19 @@ from agente_financeiro.runtime import (
 
 LOGGER = logging.getLogger("agente_financeiro")
 
+SUPPORTED_DAILY_CLASSES = (
+    "equity",
+    "etf",
+    "real_estate_fund",
+    "bdr",
+)
+
 
 def _resource_root() -> Path:
     """Localiza os recursos da aplicação no código-fonte ou executável."""
 
     if getattr(sys, "frozen", False):
         bundle_directory = getattr(sys, "_MEIPASS", None)
-
         if bundle_directory:
             return Path(bundle_directory)
 
@@ -364,47 +377,217 @@ def run_b3_history(symbol: str, history_range: str = "1y") -> int:
 
     if not integrity_valid:
         print("\nFALHA DE INTEGRIDADE DA CONSULTA.")
-
         if missing_fields:
-            print(
-                "Metadados ausentes: "
-                + ", ".join(missing_fields)
-            )
-
+            print("Metadados ausentes: " + ", ".join(missing_fields))
         if not valid_hash:
             print("Hash SHA-256 ausente ou inválido.")
-
         if not source_identity_valid:
             print("Identidade da fonte não confirmada.")
-
         if not result.evidence_ids:
             print("Nenhuma evidência foi registrada.")
-
         if not result.provenance_ids:
             print("Nenhuma proveniência foi registrada.")
-
         LOGGER.error(
             "Consulta brapi sem integridade confirmada. task_id=%s",
             result.task_id,
         )
-
         return 1
 
     LOGGER.info(
-        (
-            "Consulta histórica brapi concluída. "
-            "task_id=%s symbol=%s records=%s"
-        ),
+        "Consulta histórica brapi concluída. task_id=%s symbol=%s records=%s",
         result.task_id,
         result.result["symbol"],
         result.result["records_returned"],
     )
-
     print("\nConsulta histórica concluída.")
     print("Origem confirmada: brapi.dev.")
     print("Hash da resposta e proveniência registrados.")
-
     return 0
+
+
+def _print_daily_summary_result(result: B3DailyMarketSummaryResult) -> None:
+    """Apresenta resumo, reconciliação, falhas e proveniência."""
+
+    print("\n=== RESUMO DIÁRIO B3 ===")
+    print_key_value_table(
+        "IDENTIFICAÇÃO",
+        {
+            "Símbolo": result.instrument.symbol,
+            "Classe": result.instrument.instrument_class.value,
+            "ISIN": result.instrument.isin or "Não informado",
+            "Data do pregão": result.trading_date.isoformat(),
+            "Status": result.status.value.upper(),
+        },
+    )
+
+    if result.summary is None:
+        print("\nNenhum resumo consolidado disponível.")
+    else:
+        summary = result.summary
+        metrics = {
+            "Abertura": summary.opening_price,
+            "Máxima": summary.high_price,
+            "Mínima": summary.low_price,
+            "Fechamento": summary.closing_price,
+            "Fechamento anterior": summary.previous_close,
+            "Variação (%)": summary.variation_pct,
+            "Amplitude": summary.amplitude,
+            "Amplitude (%)": summary.amplitude_pct,
+            "Volume financeiro": summary.financial_volume,
+            "Quantidade negociada": summary.traded_quantity,
+            "Número de negócios": summary.trade_count,
+        }
+        print_key_value_table(
+            "MÉTRICAS DO PREGÃO",
+            {
+                name: str(value) if value is not None else "Não disponível"
+                for name, value in metrics.items()
+            },
+        )
+
+    reconciliation = result.reconciliation
+    print("\n=== MÉTRICAS CONSOLIDADAS ===")
+    if reconciliation.consolidated:
+        print_table(
+            title="RECONCILIAÇÃO",
+            headers=("MÉTRICA", "VALOR", "UNIDADE", "FONTES"),
+            rows=[
+                (
+                    item.metric_name.value,
+                    str(item.value),
+                    item.unit,
+                    ", ".join(
+                        observation.source.source_name
+                        for observation in item.sources
+                    ),
+                )
+                for item in reconciliation.consolidated
+            ],
+        )
+    else:
+        print("Nenhuma métrica foi consolidada.")
+
+    print("\n=== CONFLITOS ===")
+    if reconciliation.conflicts:
+        print_table(
+            title="MÉTRICAS DIVERGENTES",
+            headers=("MÉTRICA", "MOTIVO", "OBSERVAÇÕES"),
+            rows=[
+                (
+                    conflict.metric_name.value,
+                    conflict.reason,
+                    " | ".join(
+                        f"{observation.source.source_name}: "
+                        f"{observation.value} {observation.unit}"
+                        for observation in conflict.observations
+                    ),
+                )
+                for conflict in reconciliation.conflicts
+            ],
+        )
+    else:
+        print("Nenhum conflito identificado.")
+
+    if reconciliation.missing_metrics:
+        print("\nMétricas ausentes na reconciliação:")
+        for metric in reconciliation.missing_metrics:
+            print(f"- {metric.value}")
+
+    for heading, values in (
+        ("Métricas ausentes no resumo", result.missing_summary_metrics),
+        ("Métricas sem cobertura de proveniência", result.missing_source_coverage),
+    ):
+        if values:
+            print(f"\n{heading}:")
+            for value in values:
+                print(f"- {value}")
+
+    print("\n=== FALHAS DOS PROVIDERS ===")
+    if result.provider_failures:
+        for failure in result.provider_failures:
+            print(f"- {failure.provider_name}: {failure.error_type}")
+    else:
+        print("Nenhuma falha registrada.")
+
+    print("\n=== EVIDÊNCIAS E PROVENIÊNCIA ===")
+    sources = result.summary.metric_sources if result.summary is not None else ()
+    if sources:
+        print_table(
+            title="FONTES DAS MÉTRICAS",
+            headers=(
+                "MÉTRICA",
+                "FONTE",
+                "NAMESPACE",
+                "EVIDÊNCIA",
+                "PROVENIÊNCIA",
+                "SHA-256",
+            ),
+            rows=[
+                (
+                    source.metric_name,
+                    source.source_name,
+                    source.source_namespace,
+                    source.evidence_id or "Não disponível",
+                    source.provenance_id or "Não disponível",
+                    source.payload_sha256 or "Não disponível",
+                )
+                for source in sources
+            ],
+        )
+    else:
+        print("Nenhuma referência de fonte disponível.")
+
+    if result.warnings:
+        print("\n=== ADVERTÊNCIAS ===")
+        for warning in result.warnings:
+            print(f"- {warning}")
+
+
+def run_b3_daily_market_summary(
+    *,
+    symbol: str,
+    instrument_class: str,
+    trading_date: str,
+    isin: str,
+) -> int:
+    """Consulta resumo diário multifonte por meio da camada de aplicação."""
+
+    print("\n=== CONSULTA DIÁRIA MULTIFONTE B3 ===")
+    try:
+        parsed_date = date.fromisoformat(trading_date)
+        parsed_class = B3InstrumentClass(instrument_class)
+        if parsed_class.value not in SUPPORTED_DAILY_CLASSES:
+            raise ValueError("Classe fora do escopo de renda variável à vista.")
+
+        service = ApplicationService()
+        result = service.query_b3_daily_market_summary(
+            symbol=symbol,
+            instrument_class=parsed_class,
+            trading_date=parsed_date,
+            isin=isin,
+        )
+        _print_daily_summary_result(result)
+        LOGGER.info(
+            "Consulta diária B3 concluída. symbol=%s date=%s status=%s",
+            symbol,
+            parsed_date.isoformat(),
+            result.status.value,
+        )
+        return 0 if result.status == B3DailySummaryStatus.COMPLETE else 1
+    except (ValueError, TypeError) as exc:
+        print(f"\nERRO DE PARÂMETROS: {exc}", file=sys.stderr)
+        LOGGER.warning(
+            "Parâmetros inválidos na consulta diária B3: %s",
+            type(exc).__name__,
+        )
+        return 1
+    except Exception as exc:
+        print(
+            f"\nERRO NA CONSULTA DIÁRIA: {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
+        LOGGER.exception("Falha na consulta diária multifonte B3.")
+        return 1
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -414,46 +597,61 @@ def _build_parser() -> argparse.ArgumentParser:
         prog="AGENTE-FINANCEIRO",
         description="Sistema de inteligência financeira multiagente.",
     )
-
     commands = parser.add_mutually_exclusive_group()
-
     commands.add_argument(
         "--doctor",
         action="store_true",
         help="Executa o diagnóstico do ambiente.",
     )
-
     commands.add_argument(
         "--agents",
         action="store_true",
         help="Lista os agentes efetivamente registrados.",
     )
-
     commands.add_argument(
         "--demo-b3",
         action="store_true",
         help="Executa a demonstração B3 com dados sintéticos.",
     )
-
     commands.add_argument(
         "--b3-history",
         metavar="SYMBOL",
         help="Consulta histórico diário real de um ativo pela brapi.",
     )
-
+    commands.add_argument(
+        "--b3-daily-summary",
+        metavar="SYMBOL",
+        help="Consulta resumo diário multifonte de um instrumento B3.",
+    )
     parser.add_argument(
         "--b3-range",
         choices=sorted(BRAPI_RANGES),
         default=None,
         help="Janela histórica brapi. Padrão: 1y.",
     )
-
+    parser.add_argument(
+        "--b3-class",
+        choices=SUPPORTED_DAILY_CLASSES,
+        default=None,
+        help="Classe do instrumento para o resumo diário.",
+    )
+    parser.add_argument(
+        "--b3-date",
+        metavar="YYYY-MM-DD",
+        default=None,
+        help="Data exata do pregão para o resumo diário.",
+    )
+    parser.add_argument(
+        "--b3-isin",
+        metavar="ISIN",
+        default=None,
+        help="ISIN de 12 caracteres do instrumento.",
+    )
     parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
     )
-
     return parser
 
 
@@ -468,12 +666,11 @@ def _interactive_menu() -> int:
         print("2. Listar agentes registrados")
         print("3. Executar demonstração B3 sintética")
         print("4. Consultar histórico B3 pela brapi")
+        print("5. Consultar resumo diário multifonte B3")
         print("0. Encerrar")
         print("=" * 58)
-
         try:
             option = input("Selecione uma opção: ").strip()
-
         except EOFError:
             print("\nEntrada encerrada.")
             return 0
@@ -481,45 +678,47 @@ def _interactive_menu() -> int:
         if option == "0":
             print("Encerrando o AGENTE FINANCEIRO.")
             return 0
-
         if option == "1":
             run_doctor()
-
         elif option == "2":
             run_agents()
-
         elif option == "3":
             run_b3_demo()
-
         elif option == "4":
             try:
                 symbol = input("Informe o símbolo B3: ").strip()
-                history_range = (
-                    input("Janela histórica [1y]: ").strip() or "1y"
-                )
-
+                history_range = input("Janela histórica [1y]: ").strip() or "1y"
             except EOFError:
                 print("\nEntrada encerrada.")
                 return 0
-
             if not symbol:
                 print("O símbolo não pode ser vazio.")
-
             elif history_range not in BRAPI_RANGES:
                 print("Janela histórica não suportada.")
-
             else:
-                run_b3_history(
-                    symbol=symbol,
-                    history_range=history_range,
-                )
-
+                run_b3_history(symbol=symbol, history_range=history_range)
+        elif option == "5":
+            try:
+                symbol = input("Símbolo B3: ").strip()
+                instrument_class = input(
+                    "Classe [equity/etf/real_estate_fund/bdr]: "
+                ).strip()
+                trading_date = input("Data [YYYY-MM-DD]: ").strip()
+                isin = input("ISIN: ").strip()
+            except EOFError:
+                print("\nEntrada encerrada.")
+                return 0
+            run_b3_daily_market_summary(
+                symbol=symbol,
+                instrument_class=instrument_class,
+                trading_date=trading_date,
+                isin=isin,
+            )
         else:
             print("Opção inválida.")
 
         try:
             input("\nPressione ENTER para continuar...")
-
         except EOFError:
             return 0
 
@@ -528,25 +727,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Ponto de entrada da CLI."""
 
     arguments = list(sys.argv[1:] if argv is None else argv)
-
     if not arguments:
         _configure_logging()
-
         try:
             return _interactive_menu()
-
         except KeyboardInterrupt:
             print("\nExecução interrompida pelo usuário.")
             return 130
-
         except Exception as exc:
             LOGGER.exception("Erro não tratado durante o menu.")
-
-            print(
-                f"ERRO: {type(exc).__name__}: {exc}",
-                file=sys.stderr,
-            )
-
+            print(f"ERRO: {type(exc).__name__}: {exc}", file=sys.stderr)
             return 1
 
     parser = _build_parser()
@@ -555,37 +745,56 @@ def main(argv: Sequence[str] | None = None) -> int:
     if options.b3_range is not None and options.b3_history is None:
         parser.error("--b3-range exige --b3-history.")
 
-    _configure_logging()
+    daily_parameters = (options.b3_class, options.b3_date, options.b3_isin)
+    if options.b3_daily_summary is None and any(
+        value is not None for value in daily_parameters
+    ):
+        parser.error(
+            "--b3-class, --b3-date e --b3-isin exigem --b3-daily-summary."
+        )
+    if options.b3_daily_summary is not None:
+        missing = [
+            name
+            for name, value in (
+                ("--b3-class", options.b3_class),
+                ("--b3-date", options.b3_date),
+                ("--b3-isin", options.b3_isin),
+            )
+            if value is None
+        ]
+        if missing:
+            parser.error(
+                "O comando --b3-daily-summary exige: " + ", ".join(missing) + "."
+            )
+        if options.b3_range is not None:
+            parser.error("--b3-range não pode ser combinado com --b3-daily-summary.")
 
+    _configure_logging()
     try:
         if options.doctor:
             return run_doctor()
-
         if options.agents:
             return run_agents()
-
         if options.demo_b3:
             return run_b3_demo()
-
         if options.b3_history:
             return run_b3_history(
                 symbol=options.b3_history,
                 history_range=options.b3_range or "1y",
             )
-
+        if options.b3_daily_summary:
+            return run_b3_daily_market_summary(
+                symbol=options.b3_daily_summary,
+                instrument_class=options.b3_class,
+                trading_date=options.b3_date,
+                isin=options.b3_isin,
+            )
         parser.print_help()
         return 0
-
     except KeyboardInterrupt:
         print("\nExecução interrompida pelo usuário.")
         return 130
-
     except Exception as exc:
         LOGGER.exception("Erro não tratado durante a execução.")
-
-        print(
-            f"ERRO: {type(exc).__name__}: {exc}",
-            file=sys.stderr,
-        )
-
+        print(f"ERRO: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
