@@ -84,10 +84,13 @@ def test_daily_summary_preserves_all_domain_statuses() -> None:
         expected = _result(status)
 
         class Service:
-            def query_b3_daily_market_summary(self, **kwargs):
-                return expected
+            def __init__(self, result):
+                self._result = result
 
-        controller = ApplicationController(service=Service())
+            def query_b3_daily_market_summary(self, **kwargs):
+                return self._result
+
+        controller = ApplicationController(service=Service(expected))
         try:
             assert controller.start_daily_summary(
                 symbol="PETR4",
