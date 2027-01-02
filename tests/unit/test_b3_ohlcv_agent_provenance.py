@@ -1,6 +1,7 @@
 
 """Testes de integração entre provider OHLCV e agente B3."""
 
+import hashlib
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
@@ -24,7 +25,12 @@ from agente_financeiro.core.evidence import (
     SourceReference,
 )
 
-PAYLOAD_SHA256 = "a" * 64
+PAYLOAD_BYTES = (
+    b'{"symbol":"PETR4","date":"2026-12-28",'
+    b'"open":35.10,"high":36.20,"low":34.90,"close":35.80}'
+)
+PAYLOAD_SHA256 = hashlib.sha256(PAYLOAD_BYTES).hexdigest()
+
 REQUEST_URI = "https://brapi.dev/api/v2/stocks/historical"
 
 
@@ -109,6 +115,7 @@ class EnrichedOHLCVProvider:
 
         return B3OHLCVProviderResult(
             bars=self._bars,
+            payload_bytes=PAYLOAD_BYTES,
             evidence=self._evidence,
             provenance=self._provenance,
             received_at=self._received_at,
