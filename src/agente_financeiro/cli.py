@@ -1,4 +1,3 @@
-
 """Interface de linha de comando do AGENTE FINANCEIRO."""
 
 import argparse
@@ -55,7 +54,6 @@ def _log_directory() -> Path:
     """Define um diretório de logs gravável pelo usuário."""
 
     local_app_data = os.environ.get("LOCALAPPDATA")
-
     if local_app_data:
         return Path(local_app_data) / "AGENTE-FINANCEIRO" / "logs"
 
@@ -71,23 +69,19 @@ def _configure_logging() -> None:
     try:
         log_directory = _log_directory()
         log_directory.mkdir(parents=True, exist_ok=True)
-
         handler = RotatingFileHandler(
             log_directory / "agente-financeiro.log",
             maxBytes=2_000_000,
             backupCount=5,
             encoding="utf-8",
         )
-
         handler.setFormatter(
             logging.Formatter(
                 "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
             )
         )
-
         LOGGER.addHandler(handler)
         LOGGER.setLevel(logging.INFO)
-
     except OSError as exc:
         print(
             "AVISO: não foi possível inicializar os logs: "
@@ -119,31 +113,17 @@ def run_doctor() -> int:
     """Executa verificações básicas do ambiente e da composição."""
 
     print("\n=== DIAGNÓSTICO DO AGENTE FINANCEIRO ===")
-
     checks: list[tuple[str, bool, str]] = []
-
-    python_supported = (
-        sys.version_info >= (3, 12)
-        and sys.version_info < (3, 14)
-    )
-
-    checks.append(
-        (
-            "Versão do Python",
-            python_supported,
-            sys.version.split()[0],
-        )
-    )
+    python_supported = sys.version_info >= (3, 12) and sys.version_info < (3, 14)
+    checks.append(("Versão do Python", python_supported, sys.version.split()[0]))
 
     resource_root = _resource_root()
-
     for relative_path in (
         Path("config") / "settings.yaml",
         Path("config") / "sources.yaml",
     ):
         full_path = resource_root / relative_path
         file_exists = full_path.is_file()
-
         checks.append(
             (
                 str(relative_path),
@@ -155,12 +135,10 @@ def run_doctor() -> int:
     try:
         runtime = build_runtime()
         registered_agents = runtime.registry.list_agents()
-
         runtime_valid = (
             len(registered_agents) == 1
             and registered_agents[0].agent_id == "b3.market"
         )
-
         checks.append(
             (
                 "Composição do runtime B3",
@@ -168,7 +146,6 @@ def run_doctor() -> int:
                 f"{len(registered_agents)} agente(s) registrado(s)",
             )
         )
-
     except Exception as exc:
         checks.append(
             (
@@ -177,20 +154,13 @@ def run_doctor() -> int:
                 f"falha: {type(exc).__name__}",
             )
         )
-
-        LOGGER.exception(
-            "Falha ao verificar a composição do runtime."
-        )
+        LOGGER.exception("Falha ao verificar a composição do runtime.")
 
     print_table(
         title="VERIFICAÇÕES DO AMBIENTE",
         headers=("STATUS", "VERIFICAÇÃO", "DETALHE"),
         rows=[
-            (
-                "OK" if successful else "FALHA",
-                description,
-                detail,
-            )
+            ("OK" if successful else "FALHA", description, detail)
             for description, successful, detail in checks
         ],
     )
@@ -198,23 +168,15 @@ def run_doctor() -> int:
     try:
         pyinstaller_version = importlib.metadata.version("pyinstaller")
         print(f"\n[INFO] PyInstaller: {pyinstaller_version}")
-
     except importlib.metadata.PackageNotFoundError:
         print(
             "\n[INFO] PyInstaller não instalado. "
             "Necessário somente para construir o executável."
         )
 
-    successful_checks = all(
-        successful for _, successful, _ in checks
-    )
-
-    if successful_checks:
+    if all(successful for _, successful, _ in checks):
         print("\nDiagnóstico concluído sem falhas.")
-        print(
-            "Este diagnóstico não representa homologação "
-            "de fontes externas."
-        )
+        print("Este diagnóstico não representa homologação de fontes externas.")
         return 0
 
     print("\nDiagnóstico concluído com falhas.")
@@ -225,7 +187,6 @@ def run_agents() -> int:
     """Exibe somente os agentes realmente registrados."""
 
     print("\n=== AGENTES REGISTRADOS ===")
-
     runtime = build_runtime()
     agents = runtime.registry.list_agents()
 
@@ -234,13 +195,9 @@ def run_agents() -> int:
         return 0
 
     rows = []
-
     for agent in agents:
-        domains = sorted(
-            domain.value for domain in agent.supported_domains
-        )
+        domains = sorted(domain.value for domain in agent.supported_domains)
         task_types = sorted(agent.supported_task_types)
-
         rows.append(
             (
                 agent.agent_id,
@@ -252,36 +209,24 @@ def run_agents() -> int:
 
     print_table(
         title="AGENTES OPERACIONAIS",
-        headers=(
-            "IDENTIFICADOR",
-            "HABILITADO",
-            "DOMÍNIOS",
-            "TIPOS DE TAREFA",
-        ),
+        headers=("IDENTIFICADOR", "HABILITADO", "DOMÍNIOS", "TIPOS DE TAREFA"),
         rows=rows,
     )
 
     implemented_domains = {
-        domain
-        for agent in agents
-        for domain in agent.supported_domains
+        domain for agent in agents for domain in agent.supported_domains
     }
-
     planned_domains = {
         Domain.B3,
         Domain.INTERNATIONAL,
         Domain.MACRO,
         Domain.CRYPTO,
     }
-
     pending_domains = sorted(
-        domain.value
-        for domain in planned_domains - implemented_domains
+        domain.value for domain in planned_domains - implemented_domains
     )
-
     if pending_domains:
         print("\nDomínios sem agente operacional nesta composição:")
-
         for domain in pending_domains:
             print(f"- {domain}")
 
@@ -294,117 +239,77 @@ def run_b3_demo() -> int:
     print("\n=== DEMONSTRAÇÃO DO AGENTE B3 ===")
     print("ATENÇÃO: TODOS OS DADOS DESTA EXECUÇÃO SÃO SINTÉTICOS.")
     print("NÃO UTILIZE ESTES VALORES PARA DECISÕES DE INVESTIMENTO.\n")
-
     runtime = build_runtime()
     request = build_b3_demo_request()
-
     result = runtime.orchestrator.submit(request)
-
     _print_task_summary(result)
 
     if result.status != TaskStatus.SUCCESS:
         print("\nA demonstração não foi concluída com sucesso.")
         _print_execution_diagnostics(result)
-
-        LOGGER.error(
-            "Demonstração B3 encerrada com status %s.",
-            result.status.value,
-        )
-
+        LOGGER.error("Demonstração B3 encerrada com status %s.", result.status.value)
         return 1
 
     if result.result is None or result.result.get("is_synthetic") is not True:
-        print(
-            "\nFALHA DE INTEGRIDADE: "
-            "a origem sintética não foi confirmada."
-        )
-        LOGGER.error(
-            "Resultado B3 sem confirmação de origem sintética."
-        )
+        print("\nFALHA DE INTEGRIDADE: a origem sintética não foi confirmada.")
+        LOGGER.error("Resultado B3 sem confirmação de origem sintética.")
         return 1
 
     print("\n=== RESULTADO SINTÉTICO ===")
-
     print_b3_result_table(result)
     _print_execution_diagnostics(result)
-
     LOGGER.info(
         "Demonstração B3 concluída. task_id=%s records=%s synthetic=true",
         result.task_id,
         result.result["records_returned"],
     )
-
     print("\nDemonstração concluída.")
     print("Origem confirmada: fixture interna sintética.")
-
     return 0
 
 
-def run_b3_history(
-    symbol: str,
-    history_range: str = "1y",
-) -> int:
+def run_b3_history(symbol: str, history_range: str = "1y") -> int:
     """Consulta histórico diário real pela API brapi."""
 
     print("\n=== CONSULTA HISTÓRICA B3 — BRAPI ===")
     print("Fonte: brapi.dev")
     print("Classificação: fonte pública secundária.")
     print("Esta consulta não representa conexão oficial da B3.\n")
-
     provider: BrapiOHLCVProvider | None = None
 
     try:
-        provider = BrapiOHLCVProvider(
-            range=history_range,
-        )
-
+        provider = BrapiOHLCVProvider(range=history_range)
         source_metadata = provider.metadata
-
         runtime = build_runtime(provider=provider)
         request = build_b3_history_request(symbol)
-
         result = runtime.orchestrator.submit(request)
-
     except BrapiOHLCVProviderError as exc:
-        print(
-            "\nERRO BRAPI: "
-            f"{type(exc).__name__}: {exc}"
-        )
-
+        print(f"\nERRO BRAPI: {type(exc).__name__}: {exc}")
         if exc.status_code is not None:
             print(f"HTTP status: {exc.status_code}")
-
         LOGGER.error(
             "Falha na inicialização ou consulta brapi: %s",
             type(exc).__name__,
         )
-
         return 1
-
     finally:
         if provider is not None:
             provider.close()
 
     _print_task_summary(result)
     print_warnings_table(result.warnings)
-
     if result.result is None:
         print("\nA consulta não produziu um resultado utilizável.")
-
         LOGGER.error(
             "Consulta histórica sem resultado. task_id=%s status=%s",
             result.task_id,
             result.status.value,
         )
-
         return 1
 
     print("\n=== RESULTADO DA CONSULTA ===")
-
     print_b3_result_table(result)
-
     print("\n=== RASTREABILIDADE ===")
-
     print_key_value_table(
         "IDENTIFICAÇÃO DA FONTE",
         {
@@ -415,19 +320,16 @@ def run_b3_history(
             "Proveniências": len(result.provenance_ids),
         },
     )
-
     print_provenance_table(result)
 
     if result.status != TaskStatus.SUCCESS:
         print("\nA consulta não foi concluída integralmente.")
-
         LOGGER.error(
             "Consulta histórica encerrada sem sucesso. "
             "task_id=%s status=%s",
             result.task_id,
             result.status.value,
         )
-
         return 1
 
     required_fields = (
@@ -437,33 +339,21 @@ def run_b3_history(
         "price_basis",
         "provider_interval",
     )
-
     missing_fields = [
-        field
-        for field in required_fields
-        if not result.result.get(field)
+        field for field in required_fields if not result.result.get(field)
     ]
-
     payload_hash = result.result.get("source_payload_sha256")
-
     valid_hash = (
         isinstance(payload_hash, str)
         and len(payload_hash) == 64
-        and all(
-            character in "0123456789abcdef"
-            for character in payload_hash
-        )
+        and all(character in "0123456789abcdef" for character in payload_hash)
     )
-
     source_identity_valid = (
         bool(result.sources)
-        and result.sources[0].source_id
-        == source_metadata.source.source_id
+        and result.sources[0].source_id == source_metadata.source.source_id
     )
-
     integrity_valid = (
-        result.result.get("data_origin")
-        == source_metadata.source.namespace
+        result.result.get("data_origin") == source_metadata.source.namespace
         and result.result.get("is_synthetic") is False
         and not missing_fields
         and valid_hash

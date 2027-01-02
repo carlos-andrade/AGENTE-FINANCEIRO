@@ -18,9 +18,7 @@ def test_doctor_returns_success(capsys) -> None:
 
 def test_agents_command_lists_only_registered_b3(capsys) -> None:
     result = cli.run_agents()
-
     captured = capsys.readouterr()
-
     assert result == 0
     assert "b3.market" in captured.out
     assert "international" in captured.out
@@ -31,9 +29,7 @@ def test_agents_command_lists_only_registered_b3(capsys) -> None:
 
 def test_b3_demo_identifies_synthetic_data(capsys) -> None:
     result = cli.run_b3_demo()
-
     captured = capsys.readouterr()
-
     assert result == 0
     assert "TODOS OS DADOS DESTA EXECUÇÃO SÃO SINTÉTICOS" in captured.out
     assert "agente-financeiro-test-fixture" in captured.out
