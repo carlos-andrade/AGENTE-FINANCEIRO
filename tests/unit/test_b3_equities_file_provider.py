@@ -35,7 +35,11 @@ def make_provider(
         if request.url.path.endswith("/requestname"):
             return httpx.Response(
                 200,
-                content=token_body or json.dumps({"token": "temporary-token"}).encode(),
+                content=(
+                    token_body
+                    if token_body is not None
+                    else json.dumps({"token": "temporary-token"}).encode()
+                ),
                 headers={"content-type": "application/json"},
             )
         return httpx.Response(
