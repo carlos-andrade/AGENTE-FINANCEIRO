@@ -17,9 +17,9 @@ from agente_financeiro.core.contracts import TaskStatus
 class AgenteFinanceiroPreview:
     """Interface gráfica do AGENTE FINANCEIRO.
 
-    As páginas gerais permanecem demonstrativas. A página Mercado B3
-    permite consultas históricas reais sob demanda pela BRAPI, fonte
-    pública secundária e não oficial da B3.
+    Apresenta consultas históricas BRAPI e resumos diários multifonte B3.
+    Páginas sem integração operacional identificam explicitamente essa
+    limitação; nenhum indicador fictício é apresentado como telemetria.
     """
 
     BG = "#0B1220"
@@ -464,192 +464,70 @@ class AgenteFinanceiroPreview:
         self._section_title(
             self.content,
             "Visão geral da plataforma",
-            "Painel demonstrativo de inteligência e monitoramento financeiro.",
+            "Estado verificável da interface e das integrações disponíveis nesta versão.",
         )
 
-        cards = tk.Frame(
+        panel = tk.Frame(
             self.content,
-            bg=self.BG,
-        )
-        cards.pack(
-            fill="x",
-            pady=(0, 20),
-        )
-
-        self._card(
-            cards,
-            "Agentes registrados",
-            "08",
-            "Estrutura ilustrativa",
-        )
-        self._card(
-            cards,
-            "Agentes ativos",
-            "03",
-            "Estado demonstrativo",
-            self.GREEN,
-        )
-        self._card(
-            cards,
-            "Mercados",
-            "04",
-            "Domínios planejados",
-        )
-        self._card(
-            cards,
-            "Alertas",
-            "02",
-            "Exemplos fictícios",
-            self.ORANGE,
-        )
-
-        section = tk.Frame(
-            self.content,
-            bg=self.BG,
-        )
-        section.pack(
-            fill="both",
-            expand=True,
-        )
-
-        left = tk.Frame(
-            section,
             bg=self.PANEL,
             highlightbackground=self.BORDER,
             highlightthickness=1,
+            padx=22,
+            pady=20,
         )
-        left.pack(
-            side="left",
-            fill="both",
-            expand=True,
-            padx=(0, 8),
-        )
+        panel.pack(fill="x", pady=(0, 16))
 
-        right = tk.Frame(
-            section,
+        tk.Label(
+            panel,
+            text="ESTADO OPERACIONAL",
+            bg=self.PANEL,
+            fg=self.TEXT,
+            font=("Segoe UI", 10, "bold"),
+        ).pack(anchor="w", pady=(0, 12))
+
+        self._status_line(panel, "Interface gráfica",
+                          "Executando nesta sessão", self.GREEN)
+        self._status_line(panel, "Consulta histórica BRAPI",
+                          "Disponível sob demanda", self.GREEN)
+        self._status_line(panel, "Resumo diário multifonte B3",
+                          "Disponível sob demanda", self.GREEN)
+        self._status_line(
+            panel, "Banco de dados / telemetria central", "Não conectado", self.MUTED)
+        self._status_line(panel, "Agendador / alertas",
+                          "Não implementados nesta interface", self.MUTED)
+
+        note = tk.Frame(
+            self.content,
             bg=self.PANEL,
             highlightbackground=self.BORDER,
             highlightthickness=1,
-            width=310,
+            padx=22,
+            pady=20,
         )
-        right.pack(
-            side="right",
-            fill="y",
-            padx=(8, 0),
-        )
-        right.pack_propagate(False)
+        note.pack(fill="both", expand=True)
 
         tk.Label(
-            left,
-            text="  ATIVIDADE RECENTE",
+            note,
+            text="ATIVIDADE DA SESSÃO",
             bg=self.PANEL,
             fg=self.TEXT,
             font=("Segoe UI", 10, "bold"),
-        ).pack(
-            anchor="w",
-            pady=15,
-        )
-
-        events = [
-            ("09:42", "Consulta B3 demonstrativa", "INFO", self.GREEN),
-            ("09:38", "Validação OHLCV simulada", "INFO", self.GREEN),
-            ("09:30", "Inicialização da interface", "OK", self.ACCENT),
-            ("09:15", "Agente macroeconômico", "DEMO", self.ORANGE),
-            ("09:00", "Ambiente visual iniciado", "OK", self.ACCENT),
-        ]
-
-        for hour, description, status, color in events:
-            row = tk.Frame(
-                left,
-                bg=self.PANEL,
-            )
-            row.pack(
-                fill="x",
-                padx=15,
-                pady=9,
-            )
-
-            tk.Label(
-                row,
-                text=hour,
-                bg=self.PANEL,
-                fg=self.MUTED,
-                font=("Segoe UI", 9),
-                width=8,
-                anchor="w",
-            ).pack(side="left")
-
-            tk.Label(
-                row,
-                text=description,
-                bg=self.PANEL,
-                fg=self.TEXT,
-                font=("Segoe UI", 9),
-            ).pack(side="left")
-
-            tk.Label(
-                row,
-                text=status,
-                bg=self.PANEL,
-                fg=color,
-                font=("Segoe UI", 8, "bold"),
-            ).pack(
-                side="right",
-                padx=10,
-            )
+        ).pack(anchor="w")
 
         tk.Label(
-            right,
-            text="  ESTADO DO AMBIENTE",
-            bg=self.PANEL,
-            fg=self.TEXT,
-            font=("Segoe UI", 10, "bold"),
-        ).pack(
-            anchor="w",
-            pady=15,
-        )
-
-        self._status_line(
-            right,
-            "Interface gráfica",
-            "Disponível",
-            self.GREEN,
-        )
-        self._status_line(
-            right,
-            "Conexão B3",
-            "Desconectada",
-            self.MUTED,
-        )
-        self._status_line(
-            right,
-            "Banco de dados",
-            "Não conectado",
-            self.MUTED,
-        )
-        self._status_line(
-            right,
-            "Provedores externos",
-            "Desativados",
-            self.MUTED,
-        )
-
-        tk.Label(
-            right,
+            note,
             text=(
-                "Este painel permanece demonstrativo. Consultas históricas "
-                "reais estão disponíveis sob demanda na página Mercado B3."
+                "Não há um barramento de eventos persistente conectado ao Dashboard. "
+                "Por isso, esta área não inventa contagens, alertas ou eventos. "
+                "Os resultados de consultas são apresentados na página Mercado B3 "
+                "e permanecem no estado da aplicação enquanto a sessão estiver ativa."
             ),
-            wraplength=250,
+            wraplength=900,
             justify="left",
             bg=self.PANEL,
-            fg=self.ORANGE,
-            font=("Segoe UI", 8),
-        ).pack(
-            anchor="w",
-            padx=15,
-            pady=25,
-        )
+            fg=self.MUTED,
+            font=("Segoe UI", 9),
+        ).pack(anchor="w", pady=(12, 4))
 
     def _status_line(
         self,
@@ -1526,58 +1404,38 @@ class AgenteFinanceiroPreview:
         self._section_title(
             self.content,
             "Arquitetura multiagente",
-            "Representação ilustrativa dos domínios planejados.",
+            "Separação entre componentes integrados e domínios ainda pendentes.",
         )
-
-        agents = [
-            ("B3 Market Agent", "Mercado brasileiro", "DEMONSTRAÇÃO"),
-            ("Macro Agent", "Macroeconomia", "PLANEJADO"),
-            ("Global Markets Agent", "Mercados internacionais", "PLANEJADO"),
-            ("Crypto Agent", "Criptoativos", "PLANEJADO"),
-            ("Data Quality Agent", "Qualidade de dados", "DEMONSTRAÇÃO"),
-            ("Evidence Agent", "Evidências e proveniência", "PLANEJADO"),
-            ("Risk Agent", "Risco e validação", "PLANEJADO"),
-            ("Report Agent", "Relatórios analíticos", "PLANEJADO"),
-        ]
-
+        agents = (
+            ("B3 Market Agent", "Agente B3 e consultas históricas",
+             "INTEGRAÇÃO DISPONÍVEL"),
+            ("B3 Daily Summary", "Reconciliação diária multifonte",
+             "INTEGRAÇÃO DISPONÍVEL"),
+            ("Macro Agent", "Macroeconomia", "NÃO IMPLEMENTADO"),
+            ("Global Markets Agent", "Mercados internacionais", "NÃO IMPLEMENTADO"),
+            ("Crypto Agent", "Criptoativos", "NÃO IMPLEMENTADO"),
+            ("Data Quality Agent", "Qualidade de dados", "ESCOPO PARCIAL"),
+            ("Evidence Agent", "Evidências e proveniência", "CONTRATOS INTEGRADOS"),
+            ("Risk Agent", "Risco e validação", "NÃO IMPLEMENTADO"),
+            ("Report Agent", "Relatórios analíticos", "NÃO IMPLEMENTADO"),
+        )
         for name, description, status in agents:
             card = tk.Frame(
-                self.content,
-                bg=self.PANEL,
-                highlightbackground=self.BORDER,
-                highlightthickness=1,
-                padx=15,
-                pady=12,
+                self.content, bg=self.PANEL,
+                highlightbackground=self.BORDER, highlightthickness=1,
+                padx=15, pady=12,
             )
-            card.pack(
-                fill="x",
-                pady=5,
-            )
-
+            card.pack(fill="x", pady=5)
             tk.Label(
-                card,
-                text=name,
-                bg=self.PANEL,
-                fg=self.TEXT,
+                card, text=name, bg=self.PANEL, fg=self.TEXT,
                 font=("Segoe UI", 10, "bold"),
             ).pack(side="left")
-
             tk.Label(
-                card,
-                text=description,
-                bg=self.PANEL,
-                fg=self.MUTED,
+                card, text=description, bg=self.PANEL, fg=self.MUTED,
                 font=("Segoe UI", 9),
-            ).pack(
-                side="left",
-                padx=25,
-            )
-
+            ).pack(side="left", padx=25)
             tk.Label(
-                card,
-                text=status,
-                bg=self.PANEL,
-                fg=self.ORANGE,
+                card, text=status, bg=self.PANEL, fg=self.ORANGE,
                 font=("Segoe UI", 8, "bold"),
             ).pack(side="right")
 
@@ -1585,72 +1443,51 @@ class AgenteFinanceiroPreview:
         self._section_title(
             self.content,
             "Monitoramento",
-            "Estado ilustrativo dos componentes da plataforma.",
+            (
+                "Somente estados observáveis nesta interface; "
+                "componentes sem telemetria não são presumidos ativos."
+            ),
         )
-
-        components = [
-            ("Interface", "Executando", self.GREEN),
-            ("Runtime", "Não conectado", self.MUTED),
-            ("Provider BRAPI", "Desativado", self.MUTED),
-            ("Banco de dados", "Desconectado", self.MUTED),
-            ("Agendador", "Não configurado", self.MUTED),
-            ("Serviço de alertas", "Não configurado", self.MUTED),
-        ]
-
+        components = (
+            ("Interface Tkinter", "Executando nesta sessão", self.GREEN),
+            ("ApplicationController", "Instanciado nesta sessão", self.GREEN),
+            ("Worker de consulta", "Sob demanda; ocioso fora das consultas", self.MUTED),
+            ("Provider BRAPI", "Criado sob demanda para consultas", self.MUTED),
+            ("Provider de arquivo B3",
+             "Criado sob demanda para resumo diário", self.MUTED),
+            ("Banco de dados central", "Não conectado à interface", self.MUTED),
+            ("Agendador", "Não implementado nesta interface", self.MUTED),
+            ("Serviço de alertas", "Não implementado nesta interface", self.MUTED),
+            ("Métricas de infraestrutura",
+             "Sem coletor de telemetria conectado", self.MUTED),
+        )
         for name, status, color in components:
-            self._status_line(
-                self.content,
-                name,
-                status,
-                color,
-            )
+            self._status_line(self.content, name, status, color)
 
     def _logs_page(self) -> None:
         self._section_title(
             self.content,
             "Logs do sistema",
-            "Eventos locais da interface demonstrativa.",
+            "Esta tela não está conectada a um coletor persistente de logs da aplicação.",
         )
-
         panel = tk.Frame(
-            self.content,
-            bg="#080E19",
-            highlightbackground=self.BORDER,
-            highlightthickness=1,
+            self.content, bg="#080E19",
+            highlightbackground=self.BORDER, highlightthickness=1,
         )
-        panel.pack(
-            fill="both",
-            expand=True,
-        )
-
+        panel.pack(fill="both", expand=True)
         log = tk.Text(
-            panel,
-            bg="#080E19",
-            fg="#A8BEDB",
-            insertbackground=self.TEXT,
-            relief="flat",
-            font=("Consolas", 10),
-            padx=15,
-            pady=15,
-            wrap="word",
+            panel, bg="#080E19", fg="#A8BEDB",
+            insertbackground=self.TEXT, relief="flat",
+            font=("Consolas", 10), padx=15, pady=15, wrap="word",
         )
-        log.pack(
-            fill="both",
-            expand=True,
-        )
-
-        messages = [
-            "[INFO] Interface AGENTE FINANCEIRO iniciada.",
-            "[INFO] Modo de demonstração ativado.",
-            "[INFO] Nenhum provider externo foi inicializado.",
-            "[INFO] Nenhuma credencial foi carregada.",
-            "[INFO] Nenhuma operação financeira está habilitada.",
-            "[INFO] Navegação gráfica disponível.",
-        ]
-
+        log.pack(fill="both", expand=True)
         log.insert(
             "end",
-            "\n".join(messages),
+            "COLETOR DE LOGS: NÃO CONECTADO\n\n"
+            "Não há eventos históricos persistidos disponíveis nesta interface.\n"
+            "Os eventos de consulta são consumidos pelo ApplicationController "
+            "durante a sessão e não constituem, por si só, um sistema de logging.\n\n"
+            "Nenhum log fictício foi inserido.",
         )
         log.configure(state="disabled")
 
