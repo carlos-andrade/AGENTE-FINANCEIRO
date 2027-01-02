@@ -42,10 +42,6 @@ class ApplicationEvent:
         if not isinstance(self.symbol, str) or not self.symbol.strip():
             raise ValueError("O símbolo do evento deve ser uma string não vazia.")
 
-        completed = {
-            ApplicationEventType.QUERY_COMPLETED,
-            ApplicationEventType.DAILY_SUMMARY_COMPLETED,
-        }
         failed = {
             ApplicationEventType.QUERY_FAILED,
             ApplicationEventType.DAILY_SUMMARY_FAILED,
@@ -79,6 +75,13 @@ class ApplicationEvent:
                 or self.error is not None
                 or self.daily_summary_result is not None
             ):
-                raise ValueError("Evento de início não pode conter resultados ou erro.")
+                # Mantém a mensagem legada para QUERY_STARTED.
+                if self.event_type is ApplicationEventType.QUERY_STARTED:
+                    raise ValueError(
+                        "Evento QUERY_STARTED não pode conter result ou error."
+                    )
+                raise ValueError(
+                    "Evento DAILY_SUMMARY_STARTED não pode conter resultados ou erro."
+                )
 
         object.__setattr__(self, "symbol", self.symbol.strip().upper())
