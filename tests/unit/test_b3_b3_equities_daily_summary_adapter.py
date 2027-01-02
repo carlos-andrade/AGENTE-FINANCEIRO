@@ -22,7 +22,7 @@ ROW = (
     "2026-12-28;PETR4;BRPETRACNPR6;CASH;35,10;36,20;35,70;"
     "36,00;1,20;0;0;35,50;12345;987654;35.432.100,50"
 )
-PAYLOAD = f"Status do Arquivo: Final\\n{HEADER}\\n{ROW}\\n".encode()
+PAYLOAD = f"Status do Arquivo: Final\n{HEADER}\n{ROW}\n".encode()
 
 
 class FakeProvider:
@@ -76,7 +76,7 @@ def test_parser_accepts_final_file_and_exact_layout():
     ["Status do Arquivo: Em processamento", ""],
 )
 def test_parser_rejects_non_final_file(status):
-    payload = f"{status}\\n{HEADER}\\n{ROW}".encode()
+    payload = f"{status}\n{HEADER}\n{ROW}".encode()
     with pytest.raises(ValueError):
         parse_trade_information_csv(payload)
 
@@ -123,7 +123,7 @@ def test_adapter_rejects_derivative(instrument):
 
 
 def test_adapter_rejects_duplicate_identity(instrument):
-    duplicate = PAYLOAD + ROW.encode() + b"\\n"
+    duplicate = PAYLOAD + ROW.encode() + b"\n"
     with pytest.raises(ValueError, match="duplicados"):
         B3EquitiesDailySummaryAdapter(FakeProvider(duplicate)).get_observations(
             instrument,
